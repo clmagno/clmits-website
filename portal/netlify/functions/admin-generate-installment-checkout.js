@@ -62,11 +62,23 @@ exports.handler = async (event) => {
         return { statusCode: 502, body: JSON.stringify({ error: err.message || 'Could not start checkout.' }) };
     }
 
-    await sql`
+    // Keep the replaced session id so a payment through a link the student
+    // already received is still matched by the webhook. The status guard
+    // covers the webhook marking it paid while this request was in flight.
+    const [updated] = await sql`
         update bootcamp_installments
-        set paymongo_checkout_session_id = ${session.id}, status = 'pending'
-        where id = ${installmentId}
+        set previous_checkout_session_ids = case
+                when paymongo_checkout_session_id is null then previous_checkout_session_ids
+                else array_append(previous_checkout_session_ids, paymongo_checkout_session_id)
+            end,
+            paymongo_checkout_session_id = ${session.id},
+            status = 'pending'
+        where id = ${installmentId} and status <> 'paid'
+        returning id
     `;
+    if (!updated) {
+        return { statusCode: 409, body: JSON.stringify({ error: 'This installment was just paid — no new link needed.' }) };
+    }
 
     return {
         statusCode: 200,

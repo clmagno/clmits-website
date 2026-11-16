@@ -159,7 +159,7 @@
 
         function installmentStatusBadge(status) {
             if (status === 'paid') return '<span class="rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-black text-emerald-700">Paid</span>';
-            if (status === 'pending') return '<span class="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-black text-amber-700">Link Sent</span>';
+            if (status === 'pending') return '<span class="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-black text-amber-700">Link Created</span>';
             return '<span class="rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-black text-gray-500">Not Sent Yet</span>';
         }
 
@@ -171,6 +171,91 @@
                 { id: null, position: 1, label: 'First Payment (at registration)', amount_centavos: r.amount_centavos, status: r.status },
                 ...r.installments
             ];
+        }
+
+        // Draft for the admin to send by hand (email or Messenger) -- the
+        // Generate/Resend Link button never emails the client itself.
+        function buildInstallmentMessage(reg, inst, checkoutUrl) {
+            const firstName = (reg.full_name || '').trim().split(/\s+/)[0] || 'there';
+            const plan = fullPlan(reg);
+            const paidCentavos = plan.filter((p) => p.status === 'paid').reduce((sum, p) => sum + p.amount_centavos, 0);
+            const dueMatch = /on or before ([^)]+)/i.exec(inst.label || '');
+            const dueDate = dueMatch ? dueMatch[1].trim() : null;
+            const isEarlyBird = /^early_bird/.test(reg.tier || '');
+
+            const lines = [
+                `Hi ${firstName},`,
+                '',
+                `This is a friendly reminder about your CL Magno I.T. Solutions bootcamp registration (${reg.tier_label}).`,
+                '',
+                `Paid so far: ${fmtPeso(paidCentavos)} of ${fmtPeso(reg.total_price_centavos)}`,
+                `Next payment: ${fmtPeso(inst.amount_centavos)} — ${inst.label}`,
+                ''
+            ];
+            if (isEarlyBird && dueDate) {
+                lines.push(`Your discounted Early Bird rate takes effect once this payment is received on or before ${dueDate}.`, '');
+            } else if (dueDate) {
+                lines.push(`Please settle this on or before ${dueDate}.`, '');
+            }
+            lines.push(
+                'You can pay securely here (GCash, Maya, card, or QR Ph):',
+                checkoutUrl,
+                '',
+                'If you have any questions, just reply to this message.',
+                '',
+                'Thank you!',
+                'CL Magno I.T. Solutions'
+            );
+            return { subject: `Payment Reminder — ${reg.tier_label}`, body: lines.join('\n') };
+        }
+
+        function renderMessageDraft(container, reg, inst, checkoutUrl) {
+            const existing = container.querySelector('[data-message-draft]');
+            if (existing) existing.remove();
+
+            const { subject, body } = buildInstallmentMessage(reg, inst, checkoutUrl);
+            const draft = document.createElement('div');
+            draft.setAttribute('data-message-draft', '');
+            draft.className = 'mt-2 w-full basis-full rounded-lg border border-line bg-white p-3';
+            draft.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-[11px] font-black uppercase tracking-wide text-gray-500">Message to send manually &mdash; not sent automatically</p>
+                    <p class="text-[11px] text-gray-500">To: <span data-draft-to></span></p>
+                </div>
+                <input data-draft-subject class="mt-2 w-full rounded-md border border-gray-300 px-2 py-1.5 text-xs font-bold outline-none focus:border-ink">
+                <textarea data-draft-body rows="14" class="mt-2 w-full rounded-md border border-gray-300 px-2 py-1.5 font-mono text-xs leading-5 outline-none focus:border-ink"></textarea>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <button type="button" data-draft-copy class="rounded-md bg-ink px-3 py-1.5 text-[11px] font-black text-white hover:brightness-110">Copy Message</button>
+                    <a data-draft-mailto class="rounded-md border border-line px-3 py-1.5 text-[11px] font-black text-ink hover:bg-gray-50">Open in Email</a>
+                    <span class="text-[11px] text-gray-400">Edit anything above first &mdash; both buttons use your edited text.</span>
+                </div>`;
+            draft.querySelector('[data-draft-to]').textContent = reg.email;
+            const subjectEl = draft.querySelector('[data-draft-subject]');
+            const bodyEl = draft.querySelector('[data-draft-body]');
+            const mailtoEl = draft.querySelector('[data-draft-mailto]');
+            subjectEl.value = subject;
+            bodyEl.value = body;
+
+            const refreshMailto = () => {
+                mailtoEl.href = `mailto:${encodeURIComponent(reg.email)}?subject=${encodeURIComponent(subjectEl.value)}&body=${encodeURIComponent(bodyEl.value)}`;
+            };
+            refreshMailto();
+            subjectEl.addEventListener('input', refreshMailto);
+            bodyEl.addEventListener('input', refreshMailto);
+
+            draft.querySelector('[data-draft-copy]').addEventListener('click', async (e) => {
+                const btn = e.currentTarget;
+                try {
+                    await navigator.clipboard.writeText(bodyEl.value);
+                    btn.textContent = 'Copied!';
+                } catch (err) {
+                    bodyEl.select();
+                    btn.textContent = 'Press Ctrl+C';
+                }
+                setTimeout(() => { btn.textContent = 'Copy Message'; }, 1500);
+            });
+
+            container.appendChild(draft);
         }
 
         let cohorts = [];
@@ -446,6 +531,14 @@
                     }
                     if (resultEl) {
                         resultEl.innerHTML = `<a href="${escapeHtml(data.checkoutUrl)}" target="_blank" rel="noopener" class="underline">Payment link</a> &middot; <button type="button" class="copyLinkBtn font-bold text-signal hover:underline" data-link="${escapeHtml(data.checkoutUrl)}">Copy</button>`;
+                    }
+
+                    const reg = regs.find((r) => r.installments.some((i) => i.id === installmentId));
+                    const inst = reg && reg.installments.find((i) => i.id === installmentId);
+                    if (reg && inst) {
+                        inst.status = 'pending';
+                        genBtn.textContent = 'Resend Link';
+                        renderMessageDraft(genBtn.closest('div.border-b'), reg, inst, data.checkoutUrl);
                     }
                 }
             });

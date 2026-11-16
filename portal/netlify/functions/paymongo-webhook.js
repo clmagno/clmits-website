@@ -84,10 +84,13 @@ exports.handler = async (event) => {
         return { statusCode: 200, body: 'OK' };
     }
 
+    // "Resend Link" replaces an installment's session too -- match older links.
     const [paidInstallment] = await sql`
         update bootcamp_installments
         set status = 'paid', paid_at = now()
-        where paymongo_checkout_session_id = ${checkoutSessionId} and status = 'pending'
+        where (paymongo_checkout_session_id = ${checkoutSessionId}
+               or ${checkoutSessionId} = any(previous_checkout_session_ids))
+          and status = 'pending'
         returning id
     `;
 

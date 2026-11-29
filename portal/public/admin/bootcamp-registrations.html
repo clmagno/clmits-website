@@ -511,6 +511,7 @@
         // email|offering of every paid registration -- an unpaid row whose
         // person already paid through a second checkout needs no reminder.
         let paidKeys = new Set();
+        let currentRegs = [];
         const regKey = (r) => `${r.email.toLowerCase()}|${r.offering_slug}`;
         function needsReminder(r) {
             return r.status !== 'paid' && !paidKeys.has(regKey(r));
@@ -535,32 +536,103 @@
                 </div>`;
         }
 
-        async function sendReminder(regId) {
-            const btn = document.querySelector(`.remindBtn[data-reg="${regId}"]`);
+        // custom = { subject, body } from the editable draft; omitted for
+        // "Remind all unpaid", which sends the standard email.
+        async function sendReminder(regId, custom) {
             const resultEl = document.querySelector(`[data-remind-result="${regId}"]`);
-            if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
-
             const { ok, data } = await apiFetch('admin-send-payment-reminder', {
                 method: 'POST',
-                body: JSON.stringify({ registrationId: regId })
+                body: JSON.stringify({ registrationId: regId, ...(custom || {}) })
             });
 
-            if (btn) { btn.disabled = false; btn.textContent = 'Send Payment Reminder'; }
-            if (!ok) {
-                resultEl.textContent = (data && data.error) || 'Could not send reminder.';
+            if (!ok || !data.emailSent) {
+                resultEl.textContent = (data && (data.error || (data.emailError && `Email failed: ${data.emailError}`))) || 'Could not send reminder.';
                 resultEl.className = 'mt-1 text-[11px] font-bold text-red-600 break-all';
-                return false;
+                return { sent: false, error: resultEl.textContent };
             }
+            document.querySelector(`[data-remind-note="${regId}"]`).innerHTML = reminderNote(data.reminderCount, data.lastRemindedAt);
+            resultEl.textContent = 'Email sent ✓';
+            resultEl.className = 'mt-1 text-[11px] font-bold text-emerald-600';
+            return { sent: true };
+        }
 
-            const copy = `<button type="button" class="copyLinkBtn text-signal hover:underline" data-link="${escapeHtml(data.messageText)}">Copy message</button>`;
-            if (data.emailSent) {
-                document.querySelector(`[data-remind-note="${regId}"]`).innerHTML = reminderNote(data.reminderCount, data.lastRemindedAt);
-                resultEl.innerHTML = `<span class="text-emerald-600">Email sent ✓</span> &middot; ${copy}`;
-            } else {
-                resultEl.innerHTML = `<span class="text-amber-600">Email failed &mdash; send it by SMS/Messenger:</span> ${copy}`;
+        // "Send Payment Reminder": the server prefills the text (live slots
+        // count, GCash details, reference); the admin edits it, then sends.
+        async function openReminderDraft(regId) {
+            const existing = document.querySelector(`tr[data-remind-draft-row="${regId}"]`);
+            if (existing) { existing.remove(); return; }
+
+            const btn = document.querySelector(`.remindBtn[data-reg="${regId}"]`);
+            const resultEl = document.querySelector(`[data-remind-result="${regId}"]`);
+            btn.disabled = true;
+            btn.textContent = 'Preparing…';
+            const { ok, data } = await apiFetch('admin-send-payment-reminder', {
+                method: 'POST',
+                body: JSON.stringify({ registrationId: regId, mode: 'draft' })
+            });
+            btn.disabled = false;
+            btn.textContent = 'Send Payment Reminder';
+            if (!ok) {
+                resultEl.textContent = (data && data.error) || 'Could not prepare the reminder.';
+                resultEl.className = 'mt-1 text-[11px] font-bold text-red-600 break-all';
+                return;
             }
-            resultEl.className = 'mt-1 text-[11px] font-bold break-all';
-            return data.emailSent;
+            resultEl.textContent = '';
+
+            const reg = currentRegs.find((r) => r.id === regId);
+            const row = document.createElement('tr');
+            row.setAttribute('data-remind-draft-row', regId);
+            row.innerHTML = `
+                <td colspan="8" class="bg-amber-50 px-4 py-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-[11px] font-black uppercase tracking-wide text-amber-700">Payment reminder &mdash; edit, then send</p>
+                        <p class="text-[11px] text-gray-500">To: <span data-to></span></p>
+                    </div>
+                    <input data-subject class="mt-2 w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs font-bold outline-none focus:border-ink">
+                    <textarea data-body rows="16" class="mt-2 w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 font-mono text-xs leading-5 outline-none focus:border-ink"></textarea>
+                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                        <button type="button" data-send class="rounded-md bg-ink px-3 py-1.5 text-[11px] font-black text-white hover:brightness-110 disabled:opacity-60">Send Email</button>
+                        <button type="button" data-copy class="rounded-md border border-line bg-white px-3 py-1.5 text-[11px] font-black text-ink hover:bg-gray-50">Copy (for Messenger)</button>
+                        <button type="button" data-cancel class="rounded-md px-3 py-1.5 text-[11px] font-bold text-gray-500 hover:text-ink">Cancel</button>
+                        <span data-result class="text-[11px] font-bold text-gray-400">Sends exactly the text above.</span>
+                    </div>
+                </td>`;
+            row.querySelector('[data-to]').textContent = reg ? reg.email : '';
+            const subjectEl = row.querySelector('[data-subject]');
+            const bodyEl = row.querySelector('[data-body]');
+            const rowResult = row.querySelector('[data-result]');
+            subjectEl.value = data.subject;
+            bodyEl.value = data.body;
+
+            row.querySelector('[data-cancel]').addEventListener('click', () => row.remove());
+            row.querySelector('[data-copy]').addEventListener('click', async (e) => {
+                const b = e.currentTarget;
+                try { await navigator.clipboard.writeText(bodyEl.value); b.textContent = 'Copied!'; }
+                catch (err) { bodyEl.select(); b.textContent = 'Press Ctrl+C'; }
+                setTimeout(() => { b.textContent = 'Copy (for Messenger)'; }, 1500);
+            });
+            row.querySelector('[data-send]').addEventListener('click', async (e) => {
+                const b = e.currentTarget;
+                if (!subjectEl.value.trim() || !bodyEl.value.trim()) {
+                    rowResult.textContent = 'Subject and message can’t be empty.';
+                    rowResult.className = 'text-[11px] font-bold text-red-600';
+                    return;
+                }
+                if (!confirm(`Send this payment reminder to ${reg ? reg.email : 'this registrant'}?`)) return;
+                b.disabled = true;
+                b.textContent = 'Sending…';
+                const result = await sendReminder(regId, { subject: subjectEl.value, body: bodyEl.value });
+                b.disabled = false;
+                b.textContent = 'Send Email';
+                if (result.sent) {
+                    row.remove();
+                } else {
+                    rowResult.textContent = result.error;
+                    rowResult.className = 'text-[11px] font-bold text-red-600';
+                }
+            });
+
+            document.querySelector(`tr[data-reg-id="${regId}"]`).after(row);
         }
 
         function renderMainRow(r) {
@@ -685,6 +757,7 @@
             document.getElementById('pageState').classList.remove('hidden');
 
             const regs = data.registrations;
+            currentRegs = regs;
             paidKeys = new Set(regs.filter((r) => r.status === 'paid').map(regKey));
             renderStats(regs);
             document.getElementById('regsBody').innerHTML = regs.map(renderRow).join('');
@@ -711,7 +784,7 @@
 
                 const remindBtn = e.target.closest('.remindBtn');
                 if (remindBtn) {
-                    await sendReminder(remindBtn.dataset.reg);
+                    await openReminderDraft(remindBtn.dataset.reg);
                     return;
                 }
 
@@ -949,7 +1022,7 @@
                 for (let i = 0; i < toRemind.length; i++) {
                     remindAllResult.textContent = `Sending ${i + 1} of ${toRemind.length}…`;
                     remindAllResult.className = 'mt-2 text-right text-xs font-bold text-gray-500';
-                    if (await sendReminder(toRemind[i].id)) sent += 1;
+                    if ((await sendReminder(toRemind[i].id)).sent) sent += 1;
                 }
                 remindAllBtn.disabled = false;
                 const failed = toRemind.length - sent;

@@ -2,22 +2,13 @@ const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
 const { sendMail } = require('./_lib/email');
+const { plainTextEmailHtml } = require('./_lib/emailTemplates');
 
 // Admin-only. Sends the installment payment reminder the admin drafted and
 // edited on admin/bootcamp-registrations.html ("Payment Message" -> "Send
 // Email"). The text is the admin's own; the recipient is always the
 // registrant's address on file, never one supplied by the client, so this
 // can't be used to email arbitrary people.
-function escapeHtml(s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-// Plain text -> simple HTML: keep line breaks, make bare URLs clickable.
-function textToHtml(text) {
-    const linked = escapeHtml(text).replace(/https?:\/\/[^\s<]+/g, (url) => `<a href="${url}">${url}</a>`);
-    return `<meta charset="UTF-8"><div style="font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.6; color: #111;">${linked.replace(/\r?\n/g, '<br>')}</div>`;
-}
-
 exports.handler = async (event) => {
     if (event.httpMethod !== 'POST') {
         return { statusCode: 405, body: 'Method Not Allowed' };
@@ -57,7 +48,7 @@ exports.handler = async (event) => {
     }
 
     try {
-        await sendMail({ to: row.email, subject, html: textToHtml(text) });
+        await sendMail({ to: row.email, subject, html: plainTextEmailHtml(text) });
     } catch (err) {
         return { statusCode: 502, body: JSON.stringify({ error: `Email failed to send: ${err.message}` }) };
     }

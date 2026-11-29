@@ -1,11 +1,11 @@
 const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
-const { GCASH, paymentReference } = require('./_lib/manualPayment');
+const { paymentReference } = require('./_lib/manualPayment');
 const { effectiveOffering } = require('./_lib/bootcampPricing');
 const { getOfferingSlots } = require('./_lib/slots');
 const { getPricingOverride } = require('./_lib/pricingOverrides');
-const { paymentReminderEmail } = require('./_lib/emailTemplates');
+const { paymentReminderEmail, paymentReminderText, plainTextEmailHtml } = require('./_lib/emailTemplates');
 const { sendMail } = require('./_lib/email');
 
 const POOL_LABELS = { early_bird: 'Early Bird', standard: 'Standard' };
@@ -18,6 +18,13 @@ const POOL_LABELS = { early_bird: 'Early Bird', standard: 'Standard' };
 //
 // Refuses when paying would no longer be valid: their tier's deadline has
 // passed, or its slot pool is already full.
+//
+// Three ways to call it:
+//   { registrationId, mode: 'draft' }        -- returns { subject, body }
+//                                               plain text to edit; sends nothing
+//   { registrationId, subject, body }        -- sends the admin's edited text
+//   { registrationId }                       -- sends the standard HTML email
+//                                               ("Remind all unpaid")
 exports.handler = async (event) => {
     if (event.httpMethod !== 'POST') {
         return { statusCode: 405, body: 'Method Not Allowed' };
@@ -81,22 +88,38 @@ exports.handler = async (event) => {
         return { statusCode: 409, body: JSON.stringify({ error: `No ${POOL_LABELS[tierDef.pool]} slots left — reminder not sent.` }) };
     }
 
-    const reference = paymentReference(reg.id);
+    const details = {
+        fullName: reg.full_name,
+        offeringTitle: offering.title,
+        tierLabel: reg.tier_label,
+        amountDueCentavos: reg.amount_centavos,
+        totalCentavos: reg.total_price_centavos,
+        reference: paymentReference(reg.id),
+        slotsLeft,
+        poolLabel: POOL_LABELS[tierDef.pool],
+        deadline: tierDef.deadline
+    };
+
+    if (body.mode === 'draft') {
+        return {
+            statusCode: 200,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(paymentReminderText(details))
+        };
+    }
+
+    const customSubject = body.subject ? String(body.subject).trim().slice(0, 200) : '';
+    const customText = body.body ? String(body.body).trim().slice(0, 10000) : '';
+    if ((body.subject !== undefined || body.body !== undefined) && (!customSubject || !customText)) {
+        return { statusCode: 400, body: JSON.stringify({ error: 'Subject and message can’t be empty.' }) };
+    }
 
     let emailSent = false;
     let emailError = null;
     try {
-        const { subject, html } = paymentReminderEmail({
-            fullName: reg.full_name,
-            offeringTitle: offering.title,
-            tierLabel: reg.tier_label,
-            amountDueCentavos: reg.amount_centavos,
-            totalCentavos: reg.total_price_centavos,
-            reference,
-            slotsLeft,
-            poolLabel: POOL_LABELS[tierDef.pool],
-            deadline: tierDef.deadline
-        });
+        const { subject, html } = customText
+            ? { subject: customSubject, html: plainTextEmailHtml(customText) }
+            : paymentReminderEmail(details);
         await sendMail({ to: reg.email, subject, html });
         emailSent = true;
     } catch (err) {
@@ -120,13 +143,6 @@ exports.handler = async (event) => {
     return {
         statusCode: 200,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            emailSent, emailError, slotsLeft, reminderCount, lastRemindedAt,
-            messageText: [
-                `Hi ${(reg.full_name || '').trim().split(/\s+/)[0] || 'there'}, a reminder to settle ₱${(reg.amount_centavos / 100).toLocaleString('en-PH')} to confirm your slot in ${offering.title} (${reg.tier_label}).`,
-                `GCash: ${GCASH.number} (${GCASH.name}) — put "${reference}" in the message, then reply with a screenshot of your receipt.`,
-                'If online payment isn’t possible, let us know and we’ll arrange to collect it in person. Thank you!'
-            ].join('\n')
-        })
+        body: JSON.stringify({ emailSent, emailError, slotsLeft, reminderCount, lastRemindedAt })
     };
 };

@@ -1,4 +1,4 @@
-const { gcashInstructionsHtml } = require('./manualPayment');
+const { GCASH, gcashInstructionsHtml } = require('./manualPayment');
 
 // Pure formatting helpers (no DB/network) -- kept separate and exported so
 // they can be unit-tested directly for timezone/off-by-one-day bugs.
@@ -217,6 +217,13 @@ function bookPurchaseEmail({ fullName, bookTitle, unlockUrl }) {
     return { subject, html };
 }
 
+// An admin-edited plain-text message as email HTML: line breaks kept,
+// bare URLs made clickable. Used by the "edit, then send" reminders.
+function plainTextEmailHtml(text) {
+    const linked = escapeHtml(text).replace(/https?:\/\/[^\s<]+/g, (url) => `<a href="${url}">${url}</a>`);
+    return `<meta charset="UTF-8"><div style="${BASE_STYLE}">${linked.replace(/\r?\n/g, '<br>')}</div>`;
+}
+
 function formatPeso(centavos) {
     return `₱${(centavos / 100).toLocaleString('en-PH', { maximumFractionDigits: 0 })}`;
 }
@@ -307,4 +314,40 @@ function reservationReceivedEmail({ fullName, offeringTitle, tierLabel, amountDu
     return { subject, html };
 }
 
-module.exports = { reservationReceivedEmail, welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };
+// Plain-text version of paymentReminderEmail, prefilled into the admin's
+// editable draft (admin-send-payment-reminder.js, mode 'draft').
+function paymentReminderText({ fullName, offeringTitle, tierLabel, amountDueCentavos, totalCentavos, reference, slotsLeft, poolLabel, deadline }) {
+    const lines = [
+        `Hi ${firstNameOf(fullName)},`,
+        '',
+        `Thank you for registering for the ${offeringTitle}! We haven't received your payment yet, so your slot isn't confirmed yet.`,
+        ''
+    ];
+    lines.push(slotsLeft != null
+        ? `Only ${slotsLeft} ${poolLabel} slot${slotsLeft === 1 ? '' : 's'} left for the upcoming batch — slots go to whoever pays first.`
+        : 'Slots for the upcoming batch are limited and go to whoever pays first.');
+    if (deadline) lines.push(`Your ${poolLabel} rate is available until ${formatDateYMD(deadline)}.`);
+    lines.push(
+        '',
+        `${tierLabel}: ${formatPeso(amountDueCentavos)} to confirm your slot${totalCentavos > amountDueCentavos ? ` (of ${formatPeso(totalCentavos)} total)` : ''}`,
+        `Payment reference: ${reference}`,
+        '',
+        'How to pay:',
+        `• GCash: send ${formatPeso(amountDueCentavos)} to ${GCASH.number} (${GCASH.name}) and put "${reference}" in the message.`,
+        '  Then reply to this email with a screenshot of your GCash receipt (showing the reference number) so we can confirm it.',
+        '• Cash: if online payment isn’t possible, just let us know and we’ll arrange to collect it in person.',
+        '',
+        "Once your payment is in, we'll send your Pre-Work Starter Pack and class link.",
+        '',
+        'Best regards,',
+        'Christopher Lloyd Magno',
+        'Founder, CL Magno I.T. Solutions',
+        '0918-685-1819'
+    );
+    return {
+        subject: `Action needed: your slot in ${offeringTitle} isn't confirmed yet`,
+        body: lines.join('\n')
+    };
+}
+
+module.exports = { plainTextEmailHtml, paymentReminderText, reservationReceivedEmail, welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };

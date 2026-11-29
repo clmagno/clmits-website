@@ -19,24 +19,26 @@ exports.handler = async (event) => {
 
     const sql = getDb();
     const rows = await sql`
-        select r.id, r.full_name, r.program, r.batch, r.rating, r.comment, r.created_at,
+        select r.id, r.full_name, r.program, r.batch, r.rating, r.comment, r.created_at, r.public_as,
                (r.user_id is not null) as verified,
                coalesce((select json_agg(p.id order by p.position) from review_photos p where p.review_id = r.id), '[]') as photo_ids
         from reviews r
-        where r.status = 'approved' and r.consent_public
+        where r.status = 'approved' and r.public_as in ('name', 'anonymous')
         order by r.created_at desc
         limit 30
     `;
+    // Anonymous: no name, batch, or photos -- in a small batch those identify people.
     const reviews = rows.map((r) => ({
         id: r.id,
-        name: r.full_name,
+        name: r.public_as === 'anonymous' ? 'Anonymous student' : r.full_name,
+        anonymous: r.public_as === 'anonymous',
         program: r.program,
-        batch: r.batch,
+        batch: r.public_as === 'anonymous' ? null : r.batch,
         rating: r.rating,
         comment: r.comment,
         verified: r.verified,
         createdAt: r.created_at,
-        photos: r.photo_ids.map(photoUrl)
+        photos: r.public_as === 'anonymous' ? [] : r.photo_ids.map(photoUrl)
     }));
     return { statusCode: 200, headers, body: JSON.stringify({ reviews }) };
 };

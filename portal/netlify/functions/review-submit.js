@@ -9,7 +9,7 @@ const { PROGRAMS, MAX_PHOTOS, parsePhoto } = require('./_lib/reviews');
 // Every review starts 'pending' until an admin approves it.
 //   GET  -> { programs, prefill?, existing? }
 //   POST { fullName, email, program, batch, rating, comment, suggestions,
-//          consentPublic, photos: [dataUrl], website (honeypot), elapsedMs }
+//          publicAs: 'name'|'anonymous'|'private', photos: [dataUrl], website (honeypot), elapsedMs }
 const MIN_FORM_MS = 4000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const json = (statusCode, data) => ({ statusCode, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, private' }, body: JSON.stringify(data) });
@@ -76,6 +76,9 @@ exports.handler = async (event) => {
     if (email && !EMAIL_RE.test(email)) return json(400, { error: 'That email address doesn’t look right.' });
     if (!cohort && !PROGRAMS.includes(program)) return json(400, { error: 'Please pick the program you took.' });
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) return json(400, { error: 'Please choose a star rating.' });
+    // Older form versions sent a consentPublic checkbox instead.
+    const publicAs = ['name', 'anonymous', 'private'].includes(body.publicAs)
+        ? body.publicAs : (body.consentPublic ? 'name' : 'private');
     if (comment.length < 10) return json(400, { error: 'Please write a few words about your experience.' });
 
     const rawPhotos = Array.isArray(body.photos) ? body.photos : [];
@@ -93,9 +96,9 @@ exports.handler = async (event) => {
     }
 
     const [review] = await sql`
-        insert into reviews (full_name, email, program, batch, rating, comment, suggestions, consent_public, user_id, cohort_id)
+        insert into reviews (full_name, email, program, batch, rating, comment, suggestions, consent_public, public_as, user_id, cohort_id)
         values (${fullName}, ${email}, ${program}, ${batch}, ${rating}, ${comment}, ${suggestions},
-                ${Boolean(body.consentPublic)}, ${cohort ? sessionUser.id : null}, ${cohort ? cohort.id : null})
+                ${publicAs !== 'private'}, ${publicAs}, ${cohort ? sessionUser.id : null}, ${cohort ? cohort.id : null})
         returning id
     `;
     for (let i = 0; i < photos.length; i++) {

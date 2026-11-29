@@ -90,10 +90,21 @@
                 <textarea name="suggestions" rows="3" maxlength="3000" placeholder="Anything we could do better?" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink"></textarea>
             </div>
 
-            <label class="flex items-start gap-2 text-sm text-gray-700">
-                <input name="consentPublic" type="checkbox" checked class="mt-0.5 h-4 w-4">
-                <span>You may show my review, name, and photos on clmits.com.</span>
-            </label>
+            <fieldset>
+                <legend class="mb-2 block text-xs font-black uppercase tracking-wide text-gray-500">May we show your review on clmits.com?</legend>
+                <label class="flex items-start gap-2 rounded-lg border border-line p-3 text-sm text-gray-700 has-[:checked]:border-ink">
+                    <input type="radio" name="publicAs" value="name" checked class="mt-0.5 h-4 w-4">
+                    <span><b>Yes, with my name</b> <span class="text-gray-500">&mdash; and my photos, program &amp; batch</span></span>
+                </label>
+                <label class="mt-2 flex items-start gap-2 rounded-lg border border-line p-3 text-sm text-gray-700 has-[:checked]:border-ink">
+                    <input type="radio" name="publicAs" value="anonymous" class="mt-0.5 h-4 w-4">
+                    <span><b>Yes, but anonymously</b> <span class="text-gray-500">&mdash; shown as "Anonymous student" with the program only; no name or photos</span></span>
+                </label>
+                <label class="mt-2 flex items-start gap-2 rounded-lg border border-line p-3 text-sm text-gray-700 has-[:checked]:border-ink">
+                    <input type="radio" name="publicAs" value="private" class="mt-0.5 h-4 w-4">
+                    <span><b>No, keep it private</b> <span class="text-gray-500">&mdash; only the instructor sees it</span></span>
+                </label>
+            </fieldset>
 
             <!-- Honeypot: hidden from people, filled in by bots. -->
             <div class="absolute -left-[9999px]" aria-hidden="true">
@@ -108,7 +119,7 @@
         <div id="thanks" class="mt-8 hidden rounded-2xl border border-line bg-white p-8 text-center">
             <p class="text-4xl">🙏</p>
             <h2 class="mt-3 text-2xl font-black">Thank you!</h2>
-            <p class="mt-2 text-sm text-gray-600">Your review was received. Once approved, it will appear on our website.</p>
+            <p id="thanksText" class="mt-2 text-sm text-gray-600">Your review was received. Once approved, it will appear on our website.</p>
             <a id="thanksLink" href="https://clmits.com/#testimonials" class="mt-6 inline-block rounded-lg bg-ink px-5 py-2.5 text-sm font-black text-white">Visit clmits.com &rarr;</a>
         </div>
     </main>
@@ -214,7 +225,7 @@
                     body: JSON.stringify({
                         fullName: form.fullName.value, email: form.email.value, program: form.program.value,
                         batch: form.batch.value, rating: Number(rating.value), comment: form.comment.value,
-                        suggestions: form.suggestions.value, consentPublic: form.consentPublic.checked,
+                        suggestions: form.suggestions.value, publicAs: form.querySelector('input[name="publicAs"]:checked').value,
                         photos, website: form.website.value, elapsedMs: Date.now() - startedAt
                     })
                 });
@@ -222,6 +233,9 @@
                 btn.disabled = false;
                 btn.textContent = 'Submit Review';
                 if (!r.ok) return showError((out && out.error) || 'Could not submit your review. Please try again.');
+                if (form.querySelector('input[name="publicAs"]:checked').value === 'private') {
+                    document.getElementById('thanksText').textContent = 'Your feedback was received — it stays private and goes straight to your instructor.';
+                }
                 form.classList.add('hidden');
                 document.getElementById('thanks').classList.remove('hidden');
                 if (window.gtag) gtag('event', 'review_submitted', { rating: Number(rating.value) });

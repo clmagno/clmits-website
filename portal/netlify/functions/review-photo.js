@@ -10,13 +10,13 @@ exports.handler = async (event) => {
 
     const sql = getDb();
     const [photo] = await sql`
-        select p.content_type, p.data_base64, r.status, r.consent_public
+        select p.content_type, p.data_base64, r.status, r.public_as
         from review_photos p join reviews r on r.id = p.review_id
         where p.id = ${id}
     `;
     if (!photo) return { statusCode: 404, body: 'Not found' };
 
-    const isPublic = photo.status === 'approved' && photo.consent_public;
+    const isPublic = photo.status === 'approved' && photo.public_as === 'name';
     if (!isPublic) {
         const auth = await requireRole(getSessionUser(event), ['admin']);
         if (!auth.ok) return { statusCode: 404, body: 'Not found' };

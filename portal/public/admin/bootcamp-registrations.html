@@ -225,29 +225,54 @@
             draft.className = 'mt-2 w-full basis-full rounded-lg border border-line bg-white p-3';
             draft.innerHTML = `
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <p class="text-[11px] font-black uppercase tracking-wide text-gray-500">Message to send manually &mdash; not sent automatically</p>
+                    <p class="text-[11px] font-black uppercase tracking-wide text-gray-500">Payment reminder &mdash; edit, then send</p>
                     <p class="text-[11px] text-gray-500">To: <span data-draft-to></span></p>
                 </div>
                 <input data-draft-subject class="mt-2 w-full rounded-md border border-gray-300 px-2 py-1.5 text-xs font-bold outline-none focus:border-ink">
                 <textarea data-draft-body rows="14" class="mt-2 w-full rounded-md border border-gray-300 px-2 py-1.5 font-mono text-xs leading-5 outline-none focus:border-ink"></textarea>
                 <div class="mt-2 flex flex-wrap items-center gap-2">
-                    <button type="button" data-draft-copy class="rounded-md bg-ink px-3 py-1.5 text-[11px] font-black text-white hover:brightness-110">Copy Message</button>
-                    <a data-draft-mailto class="rounded-md border border-line px-3 py-1.5 text-[11px] font-black text-ink hover:bg-gray-50">Open in Email</a>
-                    <span class="text-[11px] text-gray-400">Edit anything above first &mdash; both buttons use your edited text.</span>
+                    <button type="button" data-draft-send class="rounded-md bg-ink px-3 py-1.5 text-[11px] font-black text-white hover:brightness-110 disabled:opacity-60">Send Email</button>
+                    <button type="button" data-draft-copy class="rounded-md border border-line px-3 py-1.5 text-[11px] font-black text-ink hover:bg-gray-50">Copy (for Messenger)</button>
+                    <span data-draft-result class="text-[11px] font-bold text-gray-400">Sends exactly the text above.</span>
                 </div>`;
             draft.querySelector('[data-draft-to]').textContent = reg.email;
             const subjectEl = draft.querySelector('[data-draft-subject]');
             const bodyEl = draft.querySelector('[data-draft-body]');
-            const mailtoEl = draft.querySelector('[data-draft-mailto]');
             subjectEl.value = subject;
             bodyEl.value = body;
 
-            const refreshMailto = () => {
-                mailtoEl.href = `mailto:${encodeURIComponent(reg.email)}?subject=${encodeURIComponent(subjectEl.value)}&body=${encodeURIComponent(bodyEl.value)}`;
-            };
-            refreshMailto();
-            subjectEl.addEventListener('input', refreshMailto);
-            bodyEl.addEventListener('input', refreshMailto);
+            // Emails the edited text from the portal (admin-send-installment-message.js)
+            // -- always to the registrant's own address, never a typed one.
+            draft.querySelector('[data-draft-send]').addEventListener('click', async (e) => {
+                const btn = e.currentTarget;
+                const resultEl = draft.querySelector('[data-draft-result]');
+                if (!subjectEl.value.trim() || !bodyEl.value.trim()) {
+                    resultEl.textContent = 'Subject and message can’t be empty.';
+                    resultEl.className = 'text-[11px] font-bold text-red-600';
+                    return;
+                }
+                if (!confirm(`Send this payment reminder to ${reg.email}?`)) return;
+                btn.disabled = true;
+                btn.textContent = 'Sending…';
+                const { ok, data } = await apiFetch('admin-send-installment-message', {
+                    method: 'POST',
+                    body: JSON.stringify({ installmentId: inst.id, subject: subjectEl.value, body: bodyEl.value })
+                });
+                btn.disabled = false;
+                btn.textContent = 'Send Email';
+                if (!ok) {
+                    resultEl.textContent = (data && data.error) || 'Could not send the email.';
+                    resultEl.className = 'text-[11px] font-bold text-red-600';
+                    return;
+                }
+                resultEl.textContent = `Sent to ${reg.email} ✓ ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+                resultEl.className = 'text-[11px] font-bold text-emerald-600';
+                if (inst.status === 'scheduled') {
+                    inst.status = 'pending';
+                    const badge = document.querySelector(`[data-inst-badge="${inst.id}"]`);
+                    if (badge) badge.innerHTML = installmentStatusBadge('pending');
+                }
+            });
 
             draft.querySelector('[data-draft-copy]').addEventListener('click', async (e) => {
                 const btn = e.currentTarget;
@@ -258,7 +283,7 @@
                     bodyEl.select();
                     btn.textContent = 'Press Ctrl+C';
                 }
-                setTimeout(() => { btn.textContent = 'Copy Message'; }, 1500);
+                setTimeout(() => { btn.textContent = 'Copy (for Messenger)'; }, 1500);
             });
 
             container.appendChild(draft);
@@ -465,14 +490,14 @@
                     ? paidNote(i)
                     : i.position === 1
                         ? markPaidControl('registration', r.id)
-                        : `<button type="button" class="msgBtn rounded-md bg-ink px-2.5 py-1 text-[11px] font-black text-white hover:brightness-110" data-installment="${i.id}">Payment Message</button>
+                        : `<button type="button" class="msgBtn rounded-md bg-ink px-2.5 py-1 text-[11px] font-black text-white hover:brightness-110" data-installment="${i.id}">Payment Reminder</button>
                            ${markPaidControl('installment', i.id)}`;
                 return `
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2 last:border-0">
                         <div class="text-xs">
                             <span class="font-bold">${escapeHtml(i.label)}</span>
                             <span class="ml-2 text-gray-500">${fmtPeso(i.amount_centavos)}</span>
-                            <span class="ml-2">${installmentStatusBadge(i.status)}</span>
+                            <span class="ml-2" ${i.id ? `data-inst-badge="${i.id}"` : ''}>${installmentStatusBadge(i.status)}</span>
                         </div>
                         <div>${actionCell}</div>
                     </div>`;

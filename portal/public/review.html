@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-QBSRH8GYGQ"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-QBSRH8GYGQ');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Share Your Experience | CL Magno I.T. Solutions</title>
+    <meta property="og:title" content="How was your training with CL Magno I.T. Solutions?">
+    <meta property="og:description" content="Share a quick review of your program — it helps future students decide.">
+    <meta property="og:image" content="https://clmits.com/img/clmits.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { ink: '#050505', graphite: '#171717', paper: '#f7f7f7', line: '#dddddd', signal: '#0f8ec2' } } }
+        }
+    </script>
+    <style>
+        body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+        .stars input { position: absolute; opacity: 0; pointer-events: none; }
+        /* Inputs come 5→1 in the DOM, shown 1→5 by flex-row-reverse, so
+           "this star and every lower one" is "this label and the ones after it". */
+        .stars label { cursor: pointer; font-size: 2.25rem; line-height: 1; color: #d1d5db; transition: color .1s; }
+        .stars input:checked ~ label { color: #f59e0b; }
+        .stars:hover label { color: #d1d5db; }
+        .stars label:hover, .stars label:hover ~ label { color: #f59e0b; }
+    </style>
+</head>
+<body class="min-h-screen bg-paper text-ink antialiased">
+    <main class="mx-auto max-w-xl px-5 py-12">
+        <a href="https://clmits.com" class="text-sm font-black tracking-tight">CL Magno I.T. Solutions</a>
+        <h1 class="mt-6 text-3xl font-black tracking-tight">How was your training?</h1>
+        <p class="mt-2 text-sm text-gray-600">Your review helps future students decide &mdash; and helps us make the program better. It only takes a minute.</p>
+
+        <div id="existing" class="mt-6 hidden rounded-xl border border-emerald-300 bg-emerald-50 p-5 text-sm text-emerald-900"></div>
+
+        <form id="reviewForm" class="mt-8 space-y-5 rounded-2xl border border-line bg-white p-6">
+            <div id="verifiedNote" class="hidden rounded-lg bg-signal/10 p-3 text-xs font-bold text-signal"></div>
+
+            <div>
+                <label class="mb-1 block text-xs font-black uppercase tracking-wide text-gray-500">Your name *</label>
+                <input name="fullName" required maxlength="120" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink">
+            </div>
+            <div>
+                <label class="mb-1 block text-xs font-black uppercase tracking-wide text-gray-500">Email <span class="normal-case font-bold text-gray-400">(optional, never shown)</span></label>
+                <input name="email" type="email" maxlength="200" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink">
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="mb-1 block text-xs font-black uppercase tracking-wide text-gray-500">Program *</label>
+                    <select name="program" required class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink"><option value="">Choose...</option></select>
+                </div>
+                <div>
+                    <label class="mb-1 block text-xs font-black uppercase tracking-wide text-gray-500">Batch</label>
+                    <input name="batch" maxlength="120" placeholder="e.g. November 2026" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink">
+                </div>
+            </div>
+
+            <div>
+                <label class="mb-1 block text-xs font-black uppercase tracking-wide text-gray-500">Your rating *</label>
+                <div class="stars flex flex-row-reverse justify-end gap-1">
+                    <input type="radio" name="rating" id="r5" value="5"><label for="r5" title="5 stars">★</label>
+                    <input type="radio" name="rating" id="r4" value="4"><label for="r4" title="4 stars">★</label>
+                    <input type="radio" name="rating" id="r3" value="3"><label for="r3" title="3 stars">★</label>
+                    <input type="radio" name="rating" id="r2" value="2"><label for="r2" title="2 stars">★</label>
+                    <input type="radio" name="rating" id="r1" value="1"><label for="r1" title="1 star">★</label>
+                </div>
+            </div>
+
+            <div>
+                <label class="mb-1 block text-xs font-black uppercase tracking-wide text-gray-500">Your review *</label>
+                <textarea name="comment" required rows="5" maxlength="3000" placeholder="What did you learn? How was the teaching, the projects, the support?" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink"></textarea>
+            </div>
+
+            <div>
+                <label class="mb-1 block text-xs font-black uppercase tracking-wide text-gray-500">Photos <span class="normal-case font-bold text-gray-400">(optional, up to 3 &mdash; e.g. class, certificate, your project)</span></label>
+                <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" multiple class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-ink file:px-4 file:py-2 file:text-xs file:font-black file:text-white">
+                <div id="photoPreview" class="mt-3 flex flex-wrap gap-2"></div>
+            </div>
+
+            <div>
+                <label class="mb-1 block text-xs font-black uppercase tracking-wide text-gray-500">Suggestions for us <span class="normal-case font-bold text-gray-400">(private &mdash; only the instructor sees this)</span></label>
+                <textarea name="suggestions" rows="3" maxlength="3000" placeholder="Anything we could do better?" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink"></textarea>
+            </div>
+
+            <label class="flex items-start gap-2 text-sm text-gray-700">
+                <input name="consentPublic" type="checkbox" checked class="mt-0.5 h-4 w-4">
+                <span>You may show my review, name, and photos on clmits.com.</span>
+            </label>
+
+            <!-- Honeypot: hidden from people, filled in by bots. -->
+            <div class="absolute -left-[9999px]" aria-hidden="true">
+                <label for="website">Website</label>
+                <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+            </div>
+
+            <p id="formError" class="hidden rounded-lg bg-red-50 p-3 text-xs font-bold text-red-600"></p>
+            <button type="submit" class="w-full rounded-lg bg-ink px-5 py-3 text-sm font-black text-white hover:brightness-110 disabled:opacity-60">Submit Review</button>
+        </form>
+
+        <div id="thanks" class="mt-8 hidden rounded-2xl border border-line bg-white p-8 text-center">
+            <p class="text-4xl">🙏</p>
+            <h2 class="mt-3 text-2xl font-black">Thank you!</h2>
+            <p class="mt-2 text-sm text-gray-600">Your review was received. Once approved, it will appear on our website.</p>
+            <a href="https://clmits.com/#testimonials" class="mt-6 inline-block rounded-lg bg-ink px-5 py-2.5 text-sm font-black text-white">Visit clmits.com &rarr;</a>
+        </div>
+    </main>
+
+    <script>
+        const MAX_PHOTOS = 3;
+        const startedAt = Date.now();
+        let photos = []; // data URLs, already resized
+
+        // Downscale to at most 1600px on the long side, JPEG ~82% -- phone
+        // photos go from several MB to a few hundred KB before upload.
+        function resizeImage(file) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                    URL.revokeObjectURL(img.src);
+                    resolve(canvas.toDataURL('image/jpeg', 0.82));
+                };
+                img.onerror = () => reject(new Error('Could not read that image.'));
+                img.src = URL.createObjectURL(file);
+            });
+        }
+
+        function renderPreview() {
+            document.getElementById('photoPreview').innerHTML = photos.map((src, i) => `
+                <div class="relative">
+                    <img src="${src}" alt="" class="h-20 w-20 rounded-lg object-cover">
+                    <button type="button" data-remove="${i}" class="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-ink text-xs font-black text-white">&times;</button>
+                </div>`).join('');
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('formError');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        (async () => {
+            const form = document.getElementById('reviewForm');
+            const res = await fetch('/.netlify/functions/review-submit', { credentials: 'same-origin', cache: 'no-store' });
+            const data = await res.json().catch(() => ({ programs: [] }));
+            form.program.innerHTML += data.programs.map((p) => `<option>${p.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</option>`).join('');
+
+            const pre = new URLSearchParams(location.search).get('program');
+            if (pre && data.programs.includes(pre)) form.program.value = pre;
+
+            if (data.existing) {
+                const ex = document.getElementById('existing');
+                ex.textContent = `You already reviewed this batch (${'★'.repeat(data.existing.rating)}) — thank you! ${data.existing.status === 'approved' ? 'It’s live on our website.' : 'It’s waiting for approval.'}`;
+                ex.classList.remove('hidden');
+                form.classList.add('hidden');
+                return;
+            }
+            if (data.prefill) {
+                form.fullName.value = data.prefill.fullName || '';
+                form.email.value = data.prefill.email || '';
+                const opt = document.createElement('option');
+                opt.textContent = data.prefill.program;
+                form.program.appendChild(opt);
+                form.program.value = data.prefill.program;
+                form.batch.value = data.prefill.batch;
+                form.program.disabled = true;
+                form.batch.disabled = true;
+                const note = document.getElementById('verifiedNote');
+                note.textContent = `Reviewing as an enrolled student: ${data.prefill.program} — ${data.prefill.batch}. Your review will show a "Verified student" badge.`;
+                note.classList.remove('hidden');
+            }
+
+            document.getElementById('photoInput').addEventListener('change', async (e) => {
+                const files = [...e.target.files].slice(0, MAX_PHOTOS - photos.length);
+                for (const f of files) {
+                    try { photos.push(await resizeImage(f)); } catch (err) { showError(err.message); }
+                }
+                e.target.value = '';
+                renderPreview();
+            });
+            document.getElementById('photoPreview').addEventListener('click', (e) => {
+                const b = e.target.closest('[data-remove]');
+                if (b) { photos.splice(Number(b.dataset.remove), 1); renderPreview(); }
+            });
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                document.getElementById('formError').classList.add('hidden');
+                const rating = form.querySelector('input[name="rating"]:checked');
+                if (!rating) return showError('Please choose a star rating.');
+                const btn = form.querySelector('button[type="submit"]');
+                btn.disabled = true;
+                btn.textContent = 'Submitting…';
+                const r = await fetch('/.netlify/functions/review-submit', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        fullName: form.fullName.value, email: form.email.value, program: form.program.value,
+                        batch: form.batch.value, rating: Number(rating.value), comment: form.comment.value,
+                        suggestions: form.suggestions.value, consentPublic: form.consentPublic.checked,
+                        photos, website: form.website.value, elapsedMs: Date.now() - startedAt
+                    })
+                });
+                const out = await r.json().catch(() => null);
+                btn.disabled = false;
+                btn.textContent = 'Submit Review';
+                if (!r.ok) return showError((out && out.error) || 'Could not submit your review. Please try again.');
+                form.classList.add('hidden');
+                document.getElementById('thanks').classList.remove('hidden');
+                if (window.gtag) gtag('event', 'review_submitted', { rating: Number(rating.value) });
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -1033,7 +1033,7 @@
                 <div class="mx-auto max-w-3xl text-center">
                     <p class="mb-4 text-xs font-black uppercase tracking-[0.3em] text-signal">Reviews</p>
                     <h2 class="text-4xl font-black tracking-[-0.04em] sm:text-5xl">What People Say</h2>
-                    <p class="mx-auto mt-5 max-w-2xl text-base leading-7 text-gray-700">Real, public reviews — not quotes we wrote ourselves. Click through and verify them yourself.</p>
+                    <p class="mx-auto mt-5 max-w-2xl text-base leading-7 text-gray-700">Real reviews from real students — not quotes we wrote ourselves. Verify the Google &amp; Facebook ones yourself.</p>
 
                     <div class="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
                         <a href="https://www.google.com/maps/search/?api=1&query=CL+Magno+I.T.+Solutions" target="_blank" rel="noopener" class="inline-flex items-center gap-3 rounded-xl border border-line bg-white px-5 py-3 shadow-soft transition hover:-translate-y-0.5">
@@ -1051,6 +1051,16 @@
                             </span>
                         </a>
                     </div>
+                </div>
+
+                <!-- Approved reviews from the portal review form (public-reviews.js). -->
+                <div id="studentReviews" class="mt-12 hidden">
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <h3 class="text-xl font-black tracking-tight">From our students</h3>
+                        <a href="https://portal.clmits.com/review.html" target="_blank" rel="noopener" class="text-sm font-bold text-signal hover:underline">Took a class with us? Leave a review &rarr;</a>
+                    </div>
+                    <div id="studentReviewsGrid" class="mt-5 grid gap-6 md:grid-cols-2 lg:grid-cols-3"></div>
+                    <h3 class="mt-12 text-xl font-black tracking-tight">On Google &amp; Facebook</h3>
                 </div>
 
                 <div class="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -1963,6 +1973,33 @@
                 openReserveModal(slug);
             }
         });
+    </script>
+    <script>
+        // Student reviews approved in the portal (admin/reviews.html).
+        (async () => {
+            let data;
+            try {
+                const res = await fetch('https://portal.clmits.com/.netlify/functions/public-reviews');
+                if (!res.ok) return;
+                data = await res.json();
+            } catch (err) { return; }
+            if (!data.reviews || !data.reviews.length) return;
+            const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            document.getElementById('studentReviewsGrid').innerHTML = data.reviews.map((r) => `
+                <figure class="flex flex-col rounded-2xl border border-line bg-white p-6 shadow-[0_5px_0_rgba(0,0,0,0.08)]">
+                    <p class="text-amber-500">${'★'.repeat(r.rating)}<span class="text-gray-300">${'★'.repeat(5 - r.rating)}</span></p>
+                    <blockquote class="mt-2 flex-1 whitespace-pre-line text-sm leading-6 text-gray-700">&ldquo;${esc(r.comment)}&rdquo;</blockquote>
+                    ${r.photos.length ? `<div class="mt-4 flex gap-2">${r.photos.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Photo from ${esc(r.name)}" loading="lazy" class="h-16 w-16 rounded-lg object-cover"></a>`).join('')}</div>` : ''}
+                    <figcaption class="mt-5 border-t border-line pt-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-sm font-black">${esc(r.name)}</span>
+                            ${r.verified ? '<span class="rounded-md bg-signal/10 px-2 py-1 text-[11px] font-bold text-signal">Verified student</span>' : '<span class="rounded-md bg-gray-100 px-2 py-1 text-[11px] font-bold text-gray-500">Student</span>'}
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">${esc(r.program)}${r.batch ? ' &middot; ' + esc(r.batch) : ''}</p>
+                    </figcaption>
+                </figure>`).join('');
+            document.getElementById('studentReviews').classList.remove('hidden');
+        })();
     </script>
 </body>
 </html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Reviews | CL Magno I.T. Solutions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { ink: '#050505', graphite: '#171717', paper: '#f7f7f7', line: '#dddddd', signal: '#0f8ec2' } } }
+        }
+    </script>
+    <style>
+        body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen bg-paper text-ink antialiased">
+    <div class="flex min-h-screen">
+        <aside class="hidden w-60 shrink-0 flex-col justify-between border-r border-line bg-white md:flex">
+            <div>
+                <div class="flex h-16 items-center border-b border-line px-6">
+                    <a href="overview.html" class="text-sm font-black tracking-tight">CL Magno I.T. Solutions</a>
+                </div>
+                <nav class="space-y-1 p-4 text-sm font-bold">
+                    <a href="overview.html" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-paper hover:text-ink">Overview</a>
+                    <a href="students.html" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-paper hover:text-ink">Students</a>
+                    <a href="bootcamp-registrations.html" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-paper hover:text-ink">Registrations</a>
+                    <a href="pricing.html" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-paper hover:text-ink">Pricing</a>
+                    <a href="cohorts.html" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-paper hover:text-ink">Cohorts</a>
+                    <a href="grades.html" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-paper hover:text-ink">Grades</a>
+                    <a href="jobs.html" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-paper hover:text-ink">Job Hunt</a>
+                    <a href="reviews.html" class="block rounded-lg px-3 py-2 text-ink bg-paper">Reviews</a>
+                    <a href="courses.html" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-paper hover:text-ink">Contents</a>
+                    <div class="pt-1">
+                        <button type="button" id="accountsToggle" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-gray-600 hover:bg-paper hover:text-ink">
+                            <span>Accounts</span>
+                            <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
+                        </button>
+                        <div id="accountsSubmenu" class="mt-1 hidden space-y-1 border-l border-line pl-3">
+                            <a href="../account.html" class="block rounded-lg px-3 py-1.5 text-xs text-gray-500 hover:text-ink">Change Password</a>
+                            <a href="users.html" class="block rounded-lg px-3 py-1.5 text-xs text-gray-500 hover:text-ink">Manage Users</a>
+                        </div>
+                    </div>
+                </nav>
+            </div>
+            <div class="border-t border-line p-4">
+                <p id="userEmail" class="truncate text-xs font-bold text-gray-500"></p>
+                <div class="mt-3 flex gap-2">
+                    <a href="../dashboard.html?stay=1" class="flex-1 rounded-lg border border-line px-2 py-2 text-center text-xs font-bold hover:bg-gray-50">Your Courses</a>
+                    <button id="logoutBtn" class="flex-1 rounded-lg border border-line px-2 py-2 text-xs font-bold hover:bg-gray-50">Sign Out</button>
+                </div>
+            </div>
+        </aside>
+
+        <div class="min-w-0 flex-1">
+            <div class="flex h-14 items-center justify-between border-b border-line bg-white px-4 md:hidden">
+                <span class="text-sm font-black">CL Magno I.T. Solutions</span>
+                <button type="button" id="mobileMenuToggle" class="rounded-lg border border-line px-3 py-1.5 text-xs font-bold">Menu</button>
+            </div>
+            <div id="mobileMenuPanel" class="hidden flex-col gap-1 border-b border-line bg-white px-4 py-3 text-sm font-bold md:hidden">
+                <a href="overview.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Overview</a>
+                <a href="students.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Students</a>
+                <a href="bootcamp-registrations.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Registrations</a>
+                <a href="pricing.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Pricing</a>
+                <a href="cohorts.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Cohorts</a>
+                <a href="grades.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Grades</a>
+                <a href="jobs.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Job Hunt</a>
+                <a href="reviews.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Reviews</a>
+                <a href="courses.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Contents</a>
+                <a href="../account.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Change Password</a>
+                <a href="users.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Manage Users</a>
+                <a href="../dashboard.html?stay=1" class="rounded-lg px-2 py-1.5 hover:bg-paper">Your Courses</a>
+                <button type="button" id="logoutBtnMobile" class="rounded-lg px-2 py-1.5 text-left hover:bg-paper">Sign Out</button>
+            </div>
+
+    <main class="mx-auto max-w-5xl px-5 py-12">
+        <div id="loadingState" class="py-24 text-center text-sm font-bold text-gray-500">Loading...</div>
+        <div id="deniedState" class="hidden py-24 text-center text-sm font-bold text-gray-500">You don't have access to this page.</div>
+
+        <div id="pageState" class="hidden">
+            <h1 class="text-3xl font-black tracking-tight">Reviews</h1>
+            <p class="mt-2 text-sm text-gray-600">Student reviews from the review form. Approved reviews (with the student's consent) appear in "What People Say" on clmits.com. Suggestions are private &mdash; never published.</p>
+
+            <div class="mt-5 rounded-xl border border-line bg-white p-4">
+                <p class="text-xs font-black uppercase tracking-wide text-gray-500">Link to send students (Messenger, email)</p>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <input id="shareLink" readonly class="min-w-[18rem] flex-1 rounded-lg border border-gray-300 bg-paper px-3 py-2 text-sm">
+                    <button type="button" id="copyLink" class="rounded-lg bg-ink px-4 py-2 text-xs font-black text-white hover:brightness-110">Copy link</button>
+                </div>
+                <p class="mt-1 text-[11px] text-gray-500">Add <code>?program=SQL%20Foundations</code> (any program name) to pre-select the program. Students signed in to the portal get their program and batch filled in and a "Verified student" badge.</p>
+            </div>
+
+            <div class="mt-6 flex flex-wrap gap-2 text-sm font-bold" id="tabs">
+                <button type="button" data-tab="pending" class="rounded-lg bg-ink px-3 py-1.5 text-white">Pending</button>
+                <button type="button" data-tab="approved" class="rounded-lg border border-line px-3 py-1.5">Approved</button>
+                <button type="button" data-tab="rejected" class="rounded-lg border border-line px-3 py-1.5">Rejected</button>
+            </div>
+            <div id="list" class="mt-4 space-y-4"></div>
+        </div>
+    </main>
+        </div>
+    </div>
+
+    <script src="../js/portal.js"></script>
+    <script>
+        function escapeHtml(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        let reviews = [];
+        let tab = 'pending';
+
+        function card(r) {
+            const actions = {
+                pending: [['approved', 'Approve', 'bg-emerald-600 text-white'], ['rejected', 'Reject', 'border border-line']],
+                approved: [['pending', 'Unpublish', 'border border-line']],
+                rejected: [['approved', 'Approve', 'bg-emerald-600 text-white']]
+            }[r.status];
+            return `
+                <article class="rounded-xl border border-line bg-white p-5">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <p class="font-black">${escapeHtml(r.full_name)} ${r.verified ? '<span class="ml-1 rounded bg-signal/10 px-1.5 py-0.5 text-[10px] font-black text-signal">VERIFIED STUDENT</span>' : ''}</p>
+                            <p class="text-xs text-gray-500">${escapeHtml(r.program)}${r.batch ? ' &middot; ' + escapeHtml(r.batch) : ''} &middot; ${new Date(r.created_at).toLocaleString()}${r.email ? ' &middot; ' + escapeHtml(r.email) : ''}</p>
+                        </div>
+                        <p class="text-lg text-amber-500">${'★'.repeat(r.rating)}<span class="text-gray-300">${'★'.repeat(5 - r.rating)}</span></p>
+                    </div>
+                    <p class="mt-3 whitespace-pre-wrap text-sm text-gray-700">${escapeHtml(r.comment)}</p>
+                    ${r.photos.length ? `<div class="mt-3 flex flex-wrap gap-2">${r.photos.map((u) => `<a href="${escapeHtml(u)}" target="_blank" rel="noopener"><img src="${escapeHtml(u)}" alt="" class="h-24 w-24 rounded-lg object-cover"></a>`).join('')}</div>` : ''}
+                    ${r.suggestions ? `<div class="mt-3 rounded-lg bg-amber-50 p-3 text-sm"><p class="text-[11px] font-black uppercase tracking-wide text-amber-700">Private suggestions</p><p class="mt-1 whitespace-pre-wrap text-amber-900">${escapeHtml(r.suggestions)}</p></div>` : ''}
+                    ${!r.consent_public ? '<p class="mt-3 text-xs font-bold text-gray-500">The student did not consent to publishing &mdash; approving keeps it as private feedback only.</p>' : ''}
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        ${actions.map(([status, label, cls]) => `<button type="button" data-status="${status}" data-id="${r.id}" class="rounded-lg px-3 py-1.5 text-xs font-black ${cls}">${label}</button>`).join('')}
+                        <button type="button" data-delete="${r.id}" class="ml-auto text-xs font-bold text-red-600 hover:underline">Delete</button>
+                    </div>
+                </article>`;
+        }
+
+        function render() {
+            document.querySelectorAll('#tabs [data-tab]').forEach((b) => {
+                const n = reviews.filter((r) => r.status === b.dataset.tab).length;
+                b.textContent = `${b.dataset.tab[0].toUpperCase()}${b.dataset.tab.slice(1)} (${n})`;
+                b.className = `rounded-lg px-3 py-1.5 ${b.dataset.tab === tab ? 'bg-ink text-white' : 'border border-line'}`;
+            });
+            const list = reviews.filter((r) => r.status === tab);
+            document.getElementById('list').innerHTML = list.length ? list.map(card).join('') : '<p class="text-sm text-gray-500">Nothing here.</p>';
+        }
+
+        async function load() {
+            const { ok, data } = await apiFetch('admin-reviews');
+            if (ok) reviews = data.reviews;
+            render();
+        }
+
+        (async () => {
+            const session = await requireAuth();
+            if (!session) return;
+            document.getElementById('logoutBtn').addEventListener('click', logout);
+            document.getElementById('logoutBtnMobile').addEventListener('click', logout);
+            document.getElementById('userEmail').textContent = session.email;
+            document.getElementById('accountsToggle').addEventListener('click', () => {
+                document.getElementById('accountsSubmenu').classList.toggle('hidden');
+            });
+            document.getElementById('mobileMenuToggle').addEventListener('click', () => {
+                document.getElementById('mobileMenuPanel').classList.toggle('flex');
+                document.getElementById('mobileMenuPanel').classList.toggle('hidden');
+            });
+            if (session.role !== 'admin') {
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('deniedState').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('shareLink').value = `${location.origin}/review.html`;
+            document.getElementById('copyLink').addEventListener('click', async (e) => {
+                try { await navigator.clipboard.writeText(document.getElementById('shareLink').value); e.target.textContent = 'Copied!'; }
+                catch (err) { document.getElementById('shareLink').select(); }
+                setTimeout(() => { e.target.textContent = 'Copy link'; }, 1500);
+            });
+            await load();
+            document.getElementById('loadingState').classList.add('hidden');
+            document.getElementById('pageState').classList.remove('hidden');
+
+            document.getElementById('tabs').addEventListener('click', (e) => {
+                const b = e.target.closest('[data-tab]');
+                if (b) { tab = b.dataset.tab; render(); }
+            });
+            document.getElementById('list').addEventListener('click', async (e) => {
+                const s = e.target.closest('[data-status]');
+                if (s) {
+                    await apiFetch('admin-reviews', { method: 'PATCH', body: JSON.stringify({ id: s.dataset.id, status: s.dataset.status }) });
+                    return load();
+                }
+                const d = e.target.closest('[data-delete]');
+                if (d && confirm('Delete this review permanently?')) {
+                    await apiFetch(`admin-reviews?id=${encodeURIComponent(d.dataset.delete)}`, { method: 'DELETE' });
+                    load();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

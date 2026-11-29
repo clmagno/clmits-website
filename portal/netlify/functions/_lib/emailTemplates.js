@@ -350,4 +350,34 @@ function paymentReminderText({ fullName, offeringTitle, tierLabel, amountDueCent
     };
 }
 
-module.exports = { plainTextEmailHtml, paymentReminderText, reservationReceivedEmail, welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };
+// Sent when an admin grades a submission or returns it for revision
+// (admin-submissions.js).
+function submissionReviewedEmail({ fullName, activityTitle, status, score, maxPoints, feedback, portalUrl }) {
+    const graded = status === 'graded';
+    const subject = graded
+        ? `Graded: ${activityTitle} — ${score}/${maxPoints}`
+        : `Revision requested: ${activityTitle}`;
+    const feedbackSection = feedback
+        ? `<div style="margin:16px 0;padding:16px;border-left:4px solid #0f8ec2;background:#f7f7f7;">
+               <p style="margin:0 0 8px 0;font-weight:bold;">Instructor feedback</p>
+               <p style="margin:0;">${escapeHtml(feedback).replace(/\r?\n/g, '<br>')}</p>
+           </div>`
+        : '';
+
+    const html = `
+    <meta charset="UTF-8">
+    <div style="${BASE_STYLE}">
+        <p>Hi ${escapeHtml(firstNameOf(fullName))},</p>
+        ${graded
+            ? `<p>Your submission for <strong>${escapeHtml(activityTitle)}</strong> has been graded: <strong>${score} / ${maxPoints}</strong>.</p>`
+            : `<p>Your submission for <strong>${escapeHtml(activityTitle)}</strong> needs a few changes before it can be graded. Please update your work and resubmit it from the portal.</p>`}
+        ${feedbackSection}
+        <p>See all your activities and grades in the portal:
+        <a href="${escapeHtml(portalUrl)}/dashboard.html">${escapeHtml(portalUrl)}/dashboard.html</a></p>
+        ${SIGNATURE_HTML}
+    </div>`;
+
+    return { subject, html };
+}
+
+module.exports = { submissionReviewedEmail, plainTextEmailHtml, paymentReminderText, reservationReceivedEmail, welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };

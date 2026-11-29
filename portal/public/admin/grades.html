@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Grades | CL Magno I.T. Solutions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { ink: '#050505', graphite: '#171717', paper: '#f7f7f7', line: '#dddddd', signal: '#0f8ec2' } } }
+        }
+    </script>
+    <style>
+        body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen bg-paper text-ink antialiased">
+    <div class="flex min-h-screen">
+        <aside class="hidden w-60 shrink-0 flex-col justify-between border-r border-line bg-white md:flex">
+            <div>
+                <div class="flex h-16 items-center border-b border-line px-6">
+                    <a href="overview.html" class="text-sm font-black tracking-tight">CL Magno I.T. Solutions</a>
+                </div>
+                <nav class="space-y-1 p-4 text-sm font-bold">
+                    <a href="overview.html" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-paper hover:text-ink">Overview</a>
+                    <a href="students.html" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-paper hover:text-ink">Students</a>
+                    <a href="bootcamp-registrations.html" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-paper hover:text-ink">Registrations</a>
+                    <a href="pricing.html" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-paper hover:text-ink">Pricing</a>
+                    <a href="cohorts.html" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-paper hover:text-ink">Cohorts</a>
+                    <a href="grades.html" class="block rounded-lg px-3 py-2 text-ink bg-paper">Grades</a>
+                    <a href="courses.html" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-paper hover:text-ink">Contents</a>
+                    <div class="pt-1">
+                        <button type="button" id="accountsToggle" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-gray-600 hover:bg-paper hover:text-ink">
+                            <span>Accounts</span>
+                            <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
+                        </button>
+                        <div id="accountsSubmenu" class="mt-1 hidden space-y-1 border-l border-line pl-3">
+                            <a href="../account.html" class="block rounded-lg px-3 py-1.5 text-xs text-gray-500 hover:text-ink">Change Password</a>
+                            <a href="users.html" class="block rounded-lg px-3 py-1.5 text-xs text-gray-500 hover:text-ink">Manage Users</a>
+                        </div>
+                    </div>
+                </nav>
+            </div>
+            <div class="border-t border-line p-4">
+                <p id="userEmail" class="truncate text-xs font-bold text-gray-500"></p>
+                <div class="mt-3 flex gap-2">
+                    <a href="../dashboard.html?stay=1" class="flex-1 rounded-lg border border-line px-2 py-2 text-center text-xs font-bold hover:bg-gray-50">Your Courses</a>
+                    <button id="logoutBtn" class="flex-1 rounded-lg border border-line px-2 py-2 text-xs font-bold hover:bg-gray-50">Sign Out</button>
+                </div>
+            </div>
+        </aside>
+
+        <div class="min-w-0 flex-1">
+            <div class="flex h-14 items-center justify-between border-b border-line bg-white px-4 md:hidden">
+                <span class="text-sm font-black">CL Magno I.T. Solutions</span>
+                <button type="button" id="mobileMenuToggle" class="rounded-lg border border-line px-3 py-1.5 text-xs font-bold">Menu</button>
+            </div>
+            <div id="mobileMenuPanel" class="hidden flex-col gap-1 border-b border-line bg-white px-4 py-3 text-sm font-bold md:hidden">
+                <a href="overview.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Overview</a>
+                <a href="students.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Students</a>
+                <a href="bootcamp-registrations.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Registrations</a>
+                <a href="pricing.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Pricing</a>
+                <a href="cohorts.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Cohorts</a>
+                <a href="grades.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Grades</a>
+                <a href="courses.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Contents</a>
+                <a href="../account.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Change Password</a>
+                <a href="users.html" class="rounded-lg px-2 py-1.5 hover:bg-paper">Manage Users</a>
+                <a href="../dashboard.html?stay=1" class="rounded-lg px-2 py-1.5 hover:bg-paper">Your Courses</a>
+                <button type="button" id="logoutBtnMobile" class="rounded-lg px-2 py-1.5 text-left hover:bg-paper">Sign Out</button>
+            </div>
+
+    <main class="mx-auto max-w-6xl px-5 py-12">
+        <div id="loadingState" class="py-24 text-center text-sm font-bold text-gray-500">Loading...</div>
+        <div id="deniedState" class="hidden py-24 text-center text-sm font-bold text-gray-500">You don't have access to this page.</div>
+
+        <div id="pageState" class="hidden">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <h1 class="text-3xl font-black tracking-tight">Grades</h1>
+                    <p class="mt-2 text-sm text-gray-600">Students submit a link (usually GitHub) for each activity from their dashboard. Grade it or send it back for revision &mdash; the student is emailed either way. Edit a course's activities under Contents.</p>
+                </div>
+                <select id="cohortSelect" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-bold outline-none focus:border-ink"></select>
+            </div>
+
+            <p id="emptyCohorts" class="mt-10 hidden text-sm text-gray-500">No cohorts yet.</p>
+
+            <div id="gradebook" class="hidden">
+                <div class="mt-8">
+                    <h2 class="text-xl font-black tracking-tight">Needs grading <span id="queueCount" class="text-gray-400"></span></h2>
+                    <div id="queue" class="mt-3 space-y-2"></div>
+                </div>
+
+                <div id="reviewPanel" class="mt-6 hidden rounded-xl border-2 border-ink bg-white p-5"></div>
+
+                <div class="mt-10">
+                    <h2 class="text-xl font-black tracking-tight">Gradebook</h2>
+                    <p class="mt-1 text-xs text-gray-500">Click any submitted cell to review it. Overall % counts graded work only.</p>
+                    <div class="mt-3 overflow-x-auto rounded-xl border border-line bg-white">
+                        <table class="w-full text-left text-xs">
+                            <thead id="gbHead" class="border-b border-line bg-paper font-black uppercase tracking-wide text-gray-500"></thead>
+                            <tbody id="gbBody" class="divide-y divide-line"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+        </div>
+    </div>
+
+    <script src="../js/portal.js"></script>
+    <script>
+        function escapeHtml(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function fmtDate(iso) {
+            return iso ? new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+        }
+        function fmtYMD(ymd) {
+            if (!ymd) return '';
+            const [y, m, d] = ymd.split('-').map(Number);
+            return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        }
+
+        let book = null; // { cohort, activities, students, submissions }
+
+        const studentName = (id) => {
+            const s = book.students.find((x) => x.id === id);
+            return s ? (s.full_name || s.email) : 'Former student';
+        };
+        const activityOf = (id) => book.activities.find((a) => a.id === id);
+
+        function cell(sub, activity) {
+            if (!sub) {
+                const overdue = activity.due_date && activity.due_date < new Date().toISOString().slice(0, 10);
+                return `<span class="${overdue ? 'text-red-500' : 'text-gray-300'}">${overdue ? 'missing' : '&mdash;'}</span>`;
+            }
+            const cls = sub.status === 'graded' ? 'bg-emerald-100 text-emerald-700'
+                : sub.status === 'returned' ? 'bg-amber-100 text-amber-700' : 'bg-signal/10 text-signal';
+            const label = sub.status === 'graded' ? `${sub.score}` : sub.status === 'returned' ? 'revise' : 'new';
+            return `<button type="button" data-review="${sub.id}" class="rounded-md px-2 py-0.5 font-black ${cls} hover:ring-2 hover:ring-ink">${label}</button>`;
+        }
+
+        function renderGradebook() {
+            const subsByKey = new Map(book.submissions.map((s) => [`${s.user_id}|${s.activity_id}`, s]));
+            document.getElementById('gbHead').innerHTML = `<tr>
+                <th class="sticky left-0 bg-paper px-3 py-2">Student</th>
+                <th class="px-3 py-2">Overall</th>
+                ${book.activities.map((a) => `<th class="px-2 py-2 text-center" title="${escapeHtml(a.title)}${a.due_date ? ' — due ' + fmtYMD(a.due_date) : ''}">${a.week ? 'W' + a.week : '#' + a.position}</th>`).join('')}
+            </tr>`;
+            document.getElementById('gbBody').innerHTML = book.students.length
+                ? book.students.map((s) => `<tr>
+                    <td class="sticky left-0 bg-white px-3 py-2 font-bold">${escapeHtml(s.full_name || s.email)}</td>
+                    <td class="px-3 py-2 font-black">${s.summary.percent == null ? '&mdash;' : s.summary.percent + '%'}
+                        <span class="block font-normal text-gray-400">${s.summary.submitted}/${s.summary.total} in</span></td>
+                    ${book.activities.map((a) => `<td class="px-2 py-2 text-center">${cell(subsByKey.get(`${s.id}|${a.id}`), a)}</td>`).join('')}
+                </tr>`).join('')
+                : `<tr><td colspan="${book.activities.length + 2}" class="px-3 py-6 text-center text-gray-500">No active students in this cohort.</td></tr>`;
+
+            const queue = book.submissions
+                .filter((s) => s.status === 'submitted')
+                .sort((a, b) => new Date(a.submitted_at) - new Date(b.submitted_at));
+            document.getElementById('queueCount').textContent = queue.length ? `(${queue.length})` : '';
+            document.getElementById('queue').innerHTML = queue.length
+                ? queue.map((s) => `
+                    <button type="button" data-review="${s.id}" class="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-white px-4 py-3 text-left text-sm hover:border-ink">
+                        <span><span class="font-bold">${escapeHtml(studentName(s.user_id))}</span> &middot; ${escapeHtml(activityOf(s.activity_id).title)}</span>
+                        <span class="text-xs text-gray-500">submitted ${fmtDate(s.submitted_at)}</span>
+                    </button>`).join('')
+                : '<p class="text-sm text-gray-500">Nothing waiting &mdash; all caught up.</p>';
+        }
+
+        function openReview(subId) {
+            const sub = book.submissions.find((s) => s.id === subId);
+            const activity = activityOf(sub.activity_id);
+            const panel = document.getElementById('reviewPanel');
+            const statusNote = sub.status === 'graded' ? `Graded ${sub.score}/${activity.max_points} on ${fmtDate(sub.graded_at)} — saving again re-grades it.`
+                : sub.status === 'returned' ? `Sent back for revision ${fmtDate(sub.graded_at)} — waiting for the student to resubmit.` : '';
+            panel.innerHTML = `
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-black uppercase tracking-wide text-gray-500">${escapeHtml(studentName(sub.user_id))}</p>
+                        <h3 class="text-lg font-black">${escapeHtml(activity.title)}</h3>
+                        <p class="text-xs text-gray-500">Submitted ${fmtDate(sub.submitted_at)}${activity.due_date ? ' &middot; due ' + fmtYMD(activity.due_date) : ''}</p>
+                    </div>
+                    <button type="button" data-close-review class="text-xs font-bold text-gray-500 hover:text-ink">Close &times;</button>
+                </div>
+                <p class="mt-3 text-sm"><a href="${escapeHtml(sub.url)}" target="_blank" rel="noopener" class="break-all font-bold text-signal hover:underline">${escapeHtml(sub.url)} &rarr;</a></p>
+                ${sub.notes ? `<p class="mt-2 whitespace-pre-wrap rounded-lg bg-paper p-3 text-sm"><span class="font-black text-gray-500">Student notes:</span> ${escapeHtml(sub.notes)}</p>` : ''}
+                ${statusNote ? `<p class="mt-2 text-xs font-bold text-gray-500">${statusNote}</p>` : ''}
+                <div class="mt-4 grid gap-3 sm:grid-cols-[140px_1fr]">
+                    <label class="text-xs font-black uppercase tracking-wide text-gray-500">Score
+                        <span class="mt-1 flex items-center gap-1"><input data-score type="number" min="0" max="${activity.max_points}" step="1" value="${sub.score == null ? '' : sub.score}" class="w-20 rounded-lg border border-gray-300 px-2 py-1.5 text-sm outline-none focus:border-ink"> <span class="text-sm normal-case text-gray-500">/ ${activity.max_points}</span></span>
+                    </label>
+                    <label class="text-xs font-black uppercase tracking-wide text-gray-500">Feedback (the student sees this)
+                        <textarea data-feedback rows="4" class="mt-1 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm normal-case outline-none focus:border-ink">${escapeHtml(sub.feedback || '')}</textarea>
+                    </label>
+                </div>
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                    <button type="button" data-action="grade" class="rounded-lg bg-ink px-4 py-2 text-xs font-black text-white hover:brightness-110 disabled:opacity-60">Save Grade</button>
+                    <button type="button" data-action="return" class="rounded-lg border border-amber-500 px-4 py-2 text-xs font-black text-amber-700 hover:bg-amber-50 disabled:opacity-60">Return for Revision</button>
+                    <p data-review-result class="text-xs font-bold"></p>
+                </div>`;
+            panel.classList.remove('hidden');
+            panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            panel.querySelector('[data-close-review]').addEventListener('click', () => panel.classList.add('hidden'));
+            panel.querySelectorAll('[data-action]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const resultEl = panel.querySelector('[data-review-result]');
+                    const action = btn.dataset.action;
+                    const payload = { submissionId: sub.id, action, feedback: panel.querySelector('[data-feedback]').value };
+                    if (action === 'grade') payload.score = panel.querySelector('[data-score]').value;
+                    panel.querySelectorAll('[data-action]').forEach((b) => { b.disabled = true; });
+                    resultEl.textContent = 'Saving…';
+                    resultEl.className = 'text-xs font-bold text-gray-500';
+                    const { ok, data } = await apiFetch('admin-submissions', { method: 'POST', body: JSON.stringify(payload) });
+                    panel.querySelectorAll('[data-action]').forEach((b) => { b.disabled = false; });
+                    if (!ok) {
+                        resultEl.textContent = (data && data.error) || 'Could not save.';
+                        resultEl.className = 'text-xs font-bold text-red-600';
+                        return;
+                    }
+                    await loadCohort(book.cohort.id);
+                    const p = document.getElementById('reviewPanel');
+                    p.classList.remove('hidden');
+                    p.innerHTML = `<p class="text-sm font-bold text-emerald-600">${action === 'grade' ? 'Grade saved' : 'Returned for revision'} for ${escapeHtml(studentName(sub.user_id))} ✓ ${data.emailSent ? '&mdash; student emailed.' : '<span class="text-amber-600">&mdash; but the email failed to send.</span>'}</p>`;
+                });
+            });
+        }
+
+        async function loadCohort(cohortId) {
+            const { ok, data } = await apiFetch(`admin-submissions?cohortId=${encodeURIComponent(cohortId)}`);
+            if (!ok) {
+                document.getElementById('gradebook').classList.remove('hidden');
+                document.getElementById('queue').innerHTML = `<p class="text-sm font-bold text-red-600">${escapeHtml((data && data.error) || 'Could not load grades.')}</p>`;
+                return;
+            }
+            book = data;
+            document.getElementById('reviewPanel').classList.add('hidden');
+            document.getElementById('gradebook').classList.remove('hidden');
+            if (!book.activities.length) {
+                document.getElementById('queue').innerHTML = '<p class="text-sm text-gray-500">This course has no activities yet &mdash; add them under Contents &rarr; the course &rarr; Activities.</p>';
+                document.getElementById('gbHead').innerHTML = '';
+                document.getElementById('gbBody').innerHTML = '';
+                return;
+            }
+            renderGradebook();
+        }
+
+        (async () => {
+            const session = await requireAuth();
+            if (!session) return;
+            document.getElementById('logoutBtn').addEventListener('click', logout);
+            document.getElementById('logoutBtnMobile').addEventListener('click', logout);
+            document.getElementById('userEmail').textContent = session.email;
+            document.getElementById('accountsToggle').addEventListener('click', () => {
+                document.getElementById('accountsSubmenu').classList.toggle('hidden');
+            });
+            document.getElementById('mobileMenuToggle').addEventListener('click', () => {
+                document.getElementById('mobileMenuPanel').classList.toggle('flex');
+                document.getElementById('mobileMenuPanel').classList.toggle('hidden');
+            });
+            if (session.role !== 'admin') {
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('deniedState').classList.remove('hidden');
+                return;
+            }
+
+            const { ok, data } = await apiFetch('admin-cohorts');
+            document.getElementById('loadingState').classList.add('hidden');
+            document.getElementById('pageState').classList.remove('hidden');
+            const cohorts = ok ? data.cohorts : [];
+            const select = document.getElementById('cohortSelect');
+            if (!cohorts.length) {
+                select.classList.add('hidden');
+                document.getElementById('emptyCohorts').classList.remove('hidden');
+                return;
+            }
+            select.innerHTML = cohorts.map((c) => `<option value="${c.id}">${escapeHtml(c.course_title)} — ${escapeHtml(c.name)}</option>`).join('');
+            select.addEventListener('change', () => loadCohort(select.value));
+
+            document.getElementById('pageState').addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-review]');
+                if (btn) openReview(btn.dataset.review);
+            });
+
+            loadCohort(select.value);
+        })();
+    </script>
+</body>
+</html>

@@ -369,7 +369,144 @@
             });
 
             renderModules();
+            initActivities(course.id);
         })();
+    </script>
+    <script>
+        // ---- Activities: graded, link-submission work (admin-activities.js) ----
+        function actEscape(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function activityFormHtml(a) {
+            const v = a || { title: '', description: '', week: '', max_points: 100, skills: [] };
+            const input = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink';
+            return `
+                <form data-activity-form data-id="${a ? a.id : ''}" class="rounded-xl border border-signal/40 bg-signal/5 p-5">
+                    <div class="grid gap-4 sm:grid-cols-[1fr_100px_110px]">
+                        <label class="text-xs font-black uppercase tracking-wide text-gray-500">Title
+                            <input name="title" required value="${actEscape(v.title)}" placeholder="Week 3 Project: Retail Inventory Database" class="mt-1 ${input}">
+                        </label>
+                        <label class="text-xs font-black uppercase tracking-wide text-gray-500">Week
+                            <input name="week" type="number" min="1" max="52" value="${v.week == null ? '' : v.week}" placeholder="—" class="mt-1 ${input}">
+                        </label>
+                        <label class="text-xs font-black uppercase tracking-wide text-gray-500">Max points
+                            <input name="maxPoints" type="number" min="1" max="1000" value="${v.max_points}" class="mt-1 ${input}">
+                        </label>
+                    </div>
+                    <label class="mt-4 block text-xs font-black uppercase tracking-wide text-gray-500">Instructions (students see this)
+                        <textarea name="description" rows="3" class="mt-1 ${input}">${actEscape(v.description || '')}</textarea>
+                    </label>
+                    <label class="mt-4 block text-xs font-black uppercase tracking-wide text-gray-500">Skills demonstrated (comma-separated)
+                        <input name="skills" value="${actEscape((v.skills || []).join(', '))}" placeholder="SQL, PostgreSQL, Database Design" class="mt-1 ${input}">
+                    </label>
+                    <p class="mt-1 text-[11px] text-gray-500">Week sets the due date per cohort: the day before the following week's class. Skills build each student's profile for job matching later.</p>
+                    <div class="mt-4 flex items-center gap-3">
+                        <button type="submit" class="rounded-lg bg-ink px-4 py-2 text-xs font-black text-white hover:brightness-110">${a ? 'Save Activity' : 'Add Activity'}</button>
+                        <button type="button" data-cancel-activity class="rounded-lg border border-line bg-white px-4 py-2 text-xs font-bold hover:bg-gray-50">Cancel</button>
+                        <p data-activity-result class="text-xs font-bold"></p>
+                    </div>
+                </form>`;
+        }
+
+        function initActivities(courseId) {
+            const section = document.createElement('div');
+            section.className = 'mt-12';
+            section.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <h2 class="text-2xl font-black tracking-tight">Activities</h2>
+                    <button type="button" id="addActivityBtn" class="rounded-lg bg-ink px-5 py-2.5 text-sm font-black text-white transition hover:-translate-y-0.5">+ Add Activity</button>
+                </div>
+                <p class="mt-1 text-sm text-gray-600">Graded projects for live cohorts. Students submit a link (usually their GitHub repo) from their dashboard; you grade them under Grades.</p>
+                <div id="newActivityForm" class="mt-5 hidden"></div>
+                <div id="activityList" class="mt-5 space-y-3"></div>`;
+            document.getElementById('moduleList').after(section);
+
+            let activities = [];
+
+            async function load() {
+                const { ok, data } = await apiFetch(`admin-activities?courseId=${encodeURIComponent(courseId)}`);
+                activities = ok ? data.activities : [];
+                render();
+            }
+
+            function bindForm(form, onDone) {
+                form.querySelector('[data-cancel-activity]').addEventListener('click', onDone);
+                form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const resultEl = form.querySelector('[data-activity-result]');
+                    const id = form.dataset.id;
+                    // form.elements, not form.title: a <form> element's own
+                    // .title property shadows an input named "title".
+                    const f = form.elements;
+                    const payload = {
+                        title: f.title.value, description: f.description.value, week: f.week.value,
+                        maxPoints: f.maxPoints.value, skills: f.skills.value
+                    };
+                    const { ok, data } = await apiFetch('admin-activities', {
+                        method: id ? 'PUT' : 'POST',
+                        body: JSON.stringify(id ? { id, ...payload } : { courseId, ...payload })
+                    });
+                    if (!ok) {
+                        resultEl.textContent = (data && data.error) || 'Could not save.';
+                        resultEl.className = 'text-xs font-bold text-red-600';
+                        return;
+                    }
+                    onDone();
+                    load();
+                });
+            }
+
+            function render() {
+                const list = document.getElementById('activityList');
+                list.innerHTML = activities.length
+                    ? activities.map((a) => `
+                        <div class="rounded-xl border border-line bg-white p-4" data-activity-row="${a.id}">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="font-bold">${actEscape(a.title)}</p>
+                                    <p class="mt-0.5 text-xs text-gray-500">${a.week ? 'Week ' + a.week + ' · ' : ''}${a.max_points} pts · ${a.submission_count} submission${a.submission_count === 1 ? '' : 's'}</p>
+                                    ${a.skills.length ? `<div class="mt-2 flex flex-wrap gap-1">${a.skills.map((s) => `<span class="rounded bg-paper px-1.5 py-0.5 text-[11px] font-bold text-gray-600">${actEscape(s)}</span>`).join('')}</div>` : ''}
+                                </div>
+                                <div class="flex shrink-0 gap-2">
+                                    <button type="button" data-edit-activity class="rounded-lg border border-line px-3 py-1.5 text-xs font-black hover:bg-gray-50">Edit</button>
+                                    <button type="button" data-delete-activity class="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-black text-red-600 hover:bg-red-50">Delete</button>
+                                </div>
+                            </div>
+                            <div data-edit-slot class="mt-3 hidden"></div>
+                        </div>`).join('')
+                    : '<p class="text-sm text-gray-600">No activities yet. Click "+ Add Activity" above.</p>';
+
+                list.querySelectorAll('[data-activity-row]').forEach((row) => {
+                    const a = activities.find((x) => x.id === row.dataset.activityRow);
+                    const slot = row.querySelector('[data-edit-slot]');
+                    row.querySelector('[data-edit-activity]').addEventListener('click', () => {
+                        if (!slot.classList.contains('hidden')) { slot.classList.add('hidden'); return; }
+                        slot.innerHTML = activityFormHtml(a);
+                        slot.classList.remove('hidden');
+                        bindForm(slot.querySelector('form'), () => slot.classList.add('hidden'));
+                    });
+                    row.querySelector('[data-delete-activity]').addEventListener('click', async () => {
+                        const warn = a.submission_count
+                            ? `Delete "${a.title}"? Its ${a.submission_count} student submission(s) and grades will be deleted too.`
+                            : `Delete "${a.title}"?`;
+                        if (!confirm(warn)) return;
+                        await apiFetch(`admin-activities?id=${encodeURIComponent(a.id)}`, { method: 'DELETE' });
+                        load();
+                    });
+                });
+            }
+
+            document.getElementById('addActivityBtn').addEventListener('click', () => {
+                const slot = document.getElementById('newActivityForm');
+                if (!slot.classList.contains('hidden')) { slot.classList.add('hidden'); return; }
+                slot.innerHTML = activityFormHtml(null);
+                slot.classList.remove('hidden');
+                bindForm(slot.querySelector('form'), () => slot.classList.add('hidden'));
+            });
+
+            load();
+        }
     </script>
 </body>
 </html>

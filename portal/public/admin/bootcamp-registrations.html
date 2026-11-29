@@ -159,8 +159,8 @@
 
         function installmentStatusBadge(status) {
             if (status === 'paid') return '<span class="rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-black text-emerald-700">Paid</span>';
-            if (status === 'pending') return '<span class="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-black text-amber-700">Link Created</span>';
-            return '<span class="rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-black text-gray-500">Not Sent Yet</span>';
+            if (status === 'pending') return '<span class="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-black text-amber-700">Awaiting Payment</span>';
+            return '<span class="rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-black text-gray-500">Unpaid</span>';
         }
 
         // Position 1 is the registration's own first payment, not a row in
@@ -168,14 +168,17 @@
         // plan reads as one continuous schedule.
         function fullPlan(r) {
             return [
-                { id: null, position: 1, label: 'First Payment (at registration)', amount_centavos: r.amount_centavos, status: r.status },
+                { id: null, position: 1, label: 'First Payment (at registration)', amount_centavos: r.amount_centavos, status: r.status, paid_at: r.paid_at, payment_method: r.payment_method, payment_reference: r.payment_reference },
                 ...r.installments
             ];
         }
 
+        // GCash details come from the server (_lib/manualPayment.js).
+        let gcash = { number: '', name: '' };
+
         // Draft for the admin to send by hand (email or Messenger) -- the
-        // Generate/Resend Link button never emails the client itself.
-        function buildInstallmentMessage(reg, inst, checkoutUrl) {
+        // Payment Message button never emails the client itself.
+        function buildInstallmentMessage(reg, inst) {
             const firstName = (reg.full_name || '').trim().split(/\s+/)[0] || 'there';
             const plan = fullPlan(reg);
             const paidCentavos = plan.filter((p) => p.status === 'paid').reduce((sum, p) => sum + p.amount_centavos, 0);
@@ -199,8 +202,10 @@
                 lines.push(`Please settle this on or before ${dueDate}.`, '');
             }
             lines.push(
-                'You can pay securely here (GCash, Maya, card, or QR Ph):',
-                checkoutUrl,
+                'How to pay:',
+                `• GCash: send ${fmtPeso(inst.amount_centavos)} to ${gcash.number} (${gcash.name}) and put "${reg.reference}" in the message.`,
+                '  Then reply with a screenshot of your GCash receipt (showing the reference number) so we can confirm it.',
+                '• Cash: if online payment isn’t possible, just let us know and we’ll arrange to collect it in person.',
                 '',
                 'If you have any questions, just reply to this message.',
                 '',
@@ -210,11 +215,11 @@
             return { subject: `Payment Reminder — ${reg.tier_label}`, body: lines.join('\n') };
         }
 
-        function renderMessageDraft(container, reg, inst, checkoutUrl) {
+        function renderMessageDraft(container, reg, inst) {
             const existing = container.querySelector('[data-message-draft]');
             if (existing) existing.remove();
 
-            const { subject, body } = buildInstallmentMessage(reg, inst, checkoutUrl);
+            const { subject, body } = buildInstallmentMessage(reg, inst);
             const draft = document.createElement('div');
             draft.setAttribute('data-message-draft', '');
             draft.className = 'mt-2 w-full basis-full rounded-lg border border-line bg-white p-3';
@@ -428,14 +433,40 @@
             el.className = 'mt-2 text-xs font-bold text-ink';
         }
 
+        const METHOD_LABELS = { gcash: 'GCash', cash: 'Cash' };
+        function paidNote(p) {
+            const parts = [`Paid ${fmtDate(p.paid_at)}`];
+            if (p.payment_method) parts.push(METHOD_LABELS[p.payment_method] || escapeHtml(p.payment_method));
+            if (p.payment_reference) parts.push(`Ref ${escapeHtml(p.payment_reference)}`);
+            return `<span class="text-[11px] text-gray-500">${parts.join(' &middot; ')}</span>`;
+        }
+
+        // GCash/cash payments are confirmed by hand once the receipt
+        // screenshot checks out (admin-mark-paid.js).
+        function markPaidControl(type, id) {
+            return `
+                <span data-mark-paid-wrap class="inline-flex flex-wrap items-center gap-1.5">
+                    <button type="button" class="markPaidBtn rounded-md border border-emerald-600 bg-white px-2.5 py-1 text-[11px] font-black text-emerald-700 hover:bg-emerald-50">Mark as Paid</button>
+                    <span data-mark-paid-form class="hidden flex-wrap items-center gap-1.5">
+                        <select data-mp-method class="rounded-md border border-gray-300 px-1.5 py-1 text-[11px] outline-none focus:border-ink">
+                            <option value="gcash">GCash</option>
+                            <option value="cash">Cash</option>
+                        </select>
+                        <input data-mp-ref placeholder="GCash ref no. (optional)" class="w-40 rounded-md border border-gray-300 px-2 py-1 text-[11px] outline-none focus:border-ink">
+                        <button type="button" class="markPaidConfirm rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-black text-white hover:brightness-110 disabled:opacity-60" data-type="${type}" data-id="${id}">Confirm</button>
+                    </span>
+                    <span data-mp-result class="text-[11px] font-bold"></span>
+                </span>`;
+        }
+
         function renderPlanDetailRow(r) {
             const rows = fullPlan(r).map((i) => {
-                const actionCell = i.position === 1
-                    ? '<span class="text-[11px] text-gray-400">Charged at registration</span>'
-                    : i.status === 'paid'
-                        ? '<span class="text-[11px] text-gray-400">&mdash;</span>'
-                        : `<button type="button" class="genLinkBtn rounded-md bg-ink px-2.5 py-1 text-[11px] font-black text-white hover:brightness-110" data-installment="${i.id}">${i.status === 'pending' ? 'Resend Link' : 'Generate Link'}</button>
-                           <span class="genLinkResult ml-2 text-[11px] text-signal break-all" data-installment-result="${i.id}"></span>`;
+                const actionCell = i.status === 'paid'
+                    ? paidNote(i)
+                    : i.position === 1
+                        ? markPaidControl('registration', r.id)
+                        : `<button type="button" class="msgBtn rounded-md bg-ink px-2.5 py-1 text-[11px] font-black text-white hover:brightness-110" data-installment="${i.id}">Payment Message</button>
+                           ${markPaidControl('installment', i.id)}`;
                 return `
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2 last:border-0">
                         <div class="text-xs">
@@ -472,6 +503,7 @@
             }
             return `
                 <div class="mb-2">
+                    <div class="mb-1.5">${markPaidControl('registration', r.id)}</div>
                     <button type="button" class="remindBtn rounded-md bg-amber-500 px-2.5 py-1 text-[11px] font-black text-white hover:brightness-110 disabled:opacity-60" data-reg="${r.id}">Send Payment Reminder</button>
                     <div class="mt-1 text-[11px] text-gray-400" data-remind-note="${r.id}">${reminderNote(r.reminder_count, r.last_reminded_at)}</div>
                     <div class="mt-1 text-[11px] font-bold break-all" data-remind-result="${r.id}"></div>
@@ -495,12 +527,12 @@
                 return false;
             }
 
-            const copy = `<button type="button" class="copyLinkBtn text-signal hover:underline" data-link="${escapeHtml(data.checkoutUrl)}">Copy link</button>`;
+            const copy = `<button type="button" class="copyLinkBtn text-signal hover:underline" data-link="${escapeHtml(data.messageText)}">Copy message</button>`;
             if (data.emailSent) {
                 document.querySelector(`[data-remind-note="${regId}"]`).innerHTML = reminderNote(data.reminderCount, data.lastRemindedAt);
                 resultEl.innerHTML = `<span class="text-emerald-600">Email sent ✓</span> &middot; ${copy}`;
             } else {
-                resultEl.innerHTML = `<span class="text-amber-600">Email failed &mdash; send the link by SMS/Messenger:</span> ${copy}`;
+                resultEl.innerHTML = `<span class="text-amber-600">Email failed &mdash; send it by SMS/Messenger:</span> ${copy}`;
             }
             resultEl.className = 'mt-1 text-[11px] font-bold break-all';
             return data.emailSent;
@@ -511,6 +543,7 @@
             const amountCell = `
                 ${fmtPeso(r.amount_centavos)}${r.status === 'paid' ? '' : ' <span class="text-xs text-gray-400">(unpaid)</span>'}
                 <div class="text-xs text-gray-400">of ${fmtPeso(r.total_price_centavos)} total</div>
+                <div class="text-[11px] text-gray-400">Ref <span class="font-mono">${escapeHtml(r.reference)}</span></div>
                 ${hasPlan ? `<button type="button" class="togglePlanBtn mt-1 text-xs font-bold text-signal hover:underline" data-reg="${r.id}">View payment plan &rarr;</button>` : ''}
             `;
 
@@ -621,6 +654,7 @@
                 return;
             }
             if (cOk) cohorts = cData.cohorts || [];
+            if (data.gcash) gcash = data.gcash;
 
             document.getElementById('loadingState').classList.add('hidden');
             document.getElementById('pageState').classList.remove('hidden');
@@ -667,37 +701,50 @@
                     return;
                 }
 
-                const genBtn = e.target.closest('.genLinkBtn');
-                if (genBtn) {
-                    const installmentId = genBtn.dataset.installment;
-                    const resultEl = document.querySelector(`[data-installment-result="${installmentId}"]`);
-                    genBtn.disabled = true;
-                    const originalText = genBtn.textContent;
-                    genBtn.textContent = 'Generating…';
-
-                    const { ok, data } = await apiFetch('admin-generate-installment-checkout', {
-                        method: 'POST',
-                        body: JSON.stringify({ installmentId })
-                    });
-
-                    genBtn.disabled = false;
-                    genBtn.textContent = originalText;
-
-                    if (!ok) {
-                        if (resultEl) resultEl.textContent = (data && data.error) || 'Failed to generate link.';
-                        return;
-                    }
-                    if (resultEl) {
-                        resultEl.innerHTML = `<a href="${escapeHtml(data.checkoutUrl)}" target="_blank" rel="noopener" class="underline">Payment link</a> &middot; <button type="button" class="copyLinkBtn font-bold text-signal hover:underline" data-link="${escapeHtml(data.checkoutUrl)}">Copy</button>`;
-                    }
-
+                const msgBtn = e.target.closest('.msgBtn');
+                if (msgBtn) {
+                    const installmentId = msgBtn.dataset.installment;
                     const reg = regs.find((r) => r.installments.some((i) => i.id === installmentId));
                     const inst = reg && reg.installments.find((i) => i.id === installmentId);
-                    if (reg && inst) {
-                        inst.status = 'pending';
-                        genBtn.textContent = 'Resend Link';
-                        renderMessageDraft(genBtn.closest('div.border-b'), reg, inst, data.checkoutUrl);
+                    if (reg && inst) renderMessageDraft(msgBtn.closest('div.border-b'), reg, inst);
+                    return;
+                }
+
+                const markBtn = e.target.closest('.markPaidBtn');
+                if (markBtn) {
+                    const form = markBtn.closest('[data-mark-paid-wrap]').querySelector('[data-mark-paid-form]');
+                    form.classList.toggle('hidden');
+                    form.classList.toggle('inline-flex');
+                    return;
+                }
+
+                const confirmBtn = e.target.closest('.markPaidConfirm');
+                if (confirmBtn) {
+                    const wrap = confirmBtn.closest('[data-mark-paid-wrap]');
+                    const resultEl = wrap.querySelector('[data-mp-result]');
+                    const { type, id } = confirmBtn.dataset;
+                    const method = wrap.querySelector('[data-mp-method]').value;
+                    const reference = wrap.querySelector('[data-mp-ref]').value.trim();
+                    confirmBtn.disabled = true;
+                    resultEl.textContent = 'Saving…';
+                    resultEl.className = 'text-[11px] font-bold text-gray-500';
+                    const { ok: mOk, data: mData } = await apiFetch('admin-mark-paid', {
+                        method: 'POST',
+                        body: JSON.stringify({ type, id, method, reference })
+                    });
+                    confirmBtn.disabled = false;
+                    if (!mOk) {
+                        resultEl.textContent = (mData && mData.error) || 'Could not mark as paid.';
+                        resultEl.className = 'text-[11px] font-bold text-red-600';
+                        return;
                     }
+                    const reg = type === 'registration'
+                        ? regs.find((r) => r.id === id)
+                        : regs.find((r) => r.installments.some((i) => i.id === id));
+                    const target = type === 'registration' ? reg : reg.installments.find((i) => i.id === id);
+                    Object.assign(target, mData.payment);
+                    applyUpdatedRegistration(reg);
+                    return;
                 }
             });
 
@@ -871,7 +918,7 @@
                 remindAllBtn.classList.remove('hidden');
             }
             remindAllBtn.addEventListener('click', async () => {
-                if (!confirm(`Email a payment reminder with a fresh payment link to ${toRemind.length} unpaid registrant(s)?`)) return;
+                if (!confirm(`Email a payment reminder with GCash/cash payment instructions to ${toRemind.length} unpaid registrant(s)?`)) return;
                 remindAllBtn.disabled = true;
                 let sent = 0;
                 for (let i = 0; i < toRemind.length; i++) {

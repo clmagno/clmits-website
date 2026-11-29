@@ -40,10 +40,46 @@
         <p class="mt-4 text-base leading-7 text-gray-600">
             Thanks — your payment went through and your slot is secured. We'll follow up by email within 24 hours with your Pre-Work Starter Pack and the Zoom/Meet link for your first session.
         </p>
+        <!-- Shown instead of the paragraph above when arriving from the
+             clmits.com reserve form (?ref=...): payment is GCash or cash,
+             not yet received. -->
+        <div id="payNow" class="mt-6 hidden w-full rounded-2xl border border-line bg-white p-6 text-left">
+            <p class="text-xs font-black uppercase tracking-wide text-amber-600">One more step &mdash; your slot is confirmed once payment is received</p>
+            <p class="mt-3 text-2xl font-black tracking-tight">Pay <span id="payAmount"></span></p>
+            <div class="mt-4 rounded-xl bg-paper p-4 text-sm leading-6">
+                <p class="font-black">Option 1 &mdash; GCash</p>
+                <p>Send to: <strong id="payGcash"></strong> (<span id="payName"></span>)</p>
+                <p>Message / note: <strong id="payRef" class="font-mono"></strong></p>
+                <p class="mt-2 text-xs text-gray-600">Then reply to our email (or message us on Messenger) with a <strong>screenshot of your GCash receipt</strong> showing the reference number.</p>
+            </div>
+            <div class="mt-3 rounded-xl bg-paper p-4 text-sm leading-6">
+                <p class="font-black">Option 2 &mdash; Cash</p>
+                <p>If online payment isn't possible for you, message us and we'll arrange to collect it in person.</p>
+            </div>
+            <p id="payEmailNote" class="mt-4 text-xs text-gray-500"></p>
+        </div>
         <p class="mt-2 text-sm text-gray-500">Questions in the meantime? Message us on <a href="https://m.me/clmits" class="font-bold text-signal hover:underline">Messenger</a> or email <a href="mailto:admin@clmits.com" class="font-bold text-signal hover:underline">admin@clmits.com</a>.</p>
         <a href="index.html" class="mt-8 inline-flex items-center gap-2 rounded-lg bg-ink px-6 py-3 text-sm font-black text-white transition hover:-translate-y-0.5">
             ← Back to clmits.com
         </a>
     </main>
+    <script>
+        (function () {
+            const q = new URLSearchParams(window.location.search);
+            const ref = q.get('ref');
+            if (!ref) return; // PayMongo success redirect -- keep the default copy
+            document.querySelector('h1').textContent = 'Almost there — pay to confirm your slot';
+            document.querySelector('h1').nextElementSibling.textContent =
+                "Thanks for reserving! Here's how to pay. We'll send your Pre-Work Starter Pack and class link once we confirm your payment.";
+            document.getElementById('payAmount').textContent = '₱' + Number(q.get('amount') || 0).toLocaleString('en-PH');
+            document.getElementById('payGcash').textContent = q.get('gcash') || '';
+            document.getElementById('payName').textContent = q.get('name') || '';
+            document.getElementById('payRef').textContent = ref;
+            document.getElementById('payEmailNote').textContent = q.get('emailed') === '1'
+                ? 'We also emailed these instructions to you.'
+                : 'Please screenshot or note these instructions — we couldn’t email them to you just now.';
+            document.getElementById('payNow').classList.remove('hidden');
+        })();
+    </script>
 </body>
 </html>

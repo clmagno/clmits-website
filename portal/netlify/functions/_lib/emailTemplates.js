@@ -1,3 +1,5 @@
+const { gcashInstructionsHtml } = require('./manualPayment');
+
 // Pure formatting helpers (no DB/network) -- kept separate and exported so
 // they can be unit-tested directly for timezone/off-by-one-day bugs.
 
@@ -219,12 +221,12 @@ function formatPeso(centavos) {
     return `₱${(centavos / 100).toLocaleString('en-PH', { maximumFractionDigits: 0 })}`;
 }
 
-// Follow-up for a registrant who started checkout but never paid. Their slot
-// is NOT held (slots.js only holds an unpaid checkout for a few minutes), so
-// the message is: pay now to actually secure it. slotsLeft / deadline are
+// Follow-up for a registrant who reserved but never paid. Their slot is only
+// held for a limited time (slots.js PENDING_HOLD_MINUTES), so the message
+// is: pay now to actually secure it. Payment is GCash or cash (manualPayment.js). slotsLeft / deadline are
 // optional -- each urgency line only appears when there's a real number or
 // date behind it.
-function paymentReminderEmail({ fullName, offeringTitle, tierLabel, amountDueCentavos, totalCentavos, checkoutUrl, slotsLeft, poolLabel, deadline }) {
+function paymentReminderEmail({ fullName, offeringTitle, tierLabel, amountDueCentavos, totalCentavos, reference, slotsLeft, poolLabel, deadline }) {
     const subject = `Action needed: your slot in ${offeringTitle} isn't confirmed yet`;
 
     const slotsLine = slotsLeft != null
@@ -252,13 +254,12 @@ function paymentReminderEmail({ fullName, offeringTitle, tierLabel, amountDueCen
             <p style="margin:0;font-weight:bold;">${escapeHtml(tierLabel)}</p>
             <p style="margin:8px 0 0 0;font-size:18px;"><strong>${formatPeso(amountDueCentavos)}</strong> to confirm your slot</p>
             ${totalLine}
-            <p style="margin:16px 0 0 0;"><a href="${escapeHtml(checkoutUrl)}" style="display:inline-block;background:#050505;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;">Complete My Payment →</a></p>
-            <p style="margin:8px 0 0 0;font-size:13px;color:#555;">Secure checkout via PayMongo.</p>
         </div>
+        ${gcashInstructionsHtml({ amountCentavos: amountDueCentavos, reference })}
 
         <p>Once your payment is in, we'll send your Pre-Work Starter Pack and class link.</p>
 
-        <p>Already paid, ran into a problem at checkout, or have a question? Just reply to this email or message us on
+        <p>Already paid, or have a question? Just reply to this email or message us on
         <a href="https://m.me/clmits">Messenger</a> — we're happy to help.</p>
 
         <p style="margin-top:24px;">Best regards,</p>
@@ -270,4 +271,40 @@ function paymentReminderEmail({ fullName, offeringTitle, tierLabel, amountDueCen
     return { subject, html };
 }
 
-module.exports = { welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };
+// Sent right after someone reserves on clmits.com (bootcamp-checkout.js):
+// their slot is reserved but unpaid -- here's how to pay.
+function reservationReceivedEmail({ fullName, offeringTitle, tierLabel, amountDueCentavos, totalCentavos, reference, note }) {
+    const subject = `Reservation received — ${offeringTitle} (payment reference ${reference})`;
+    const totalLine = totalCentavos > amountDueCentavos
+        ? `<p style="margin:4px 0 0 0;color:#555;font-size:13px;">(of ${formatPeso(totalCentavos)} total — ${escapeHtml(note ? note.replace(/^\+\s*/, 'then ') : 'the rest follows your payment plan')})</p>`
+        : '';
+
+    const html = `
+    <meta charset="UTF-8">
+    <div style="${BASE_STYLE}">
+        <p>Hi ${escapeHtml(firstNameOf(fullName))},</p>
+
+        <p>Thank you for reserving a slot in the <strong>${escapeHtml(offeringTitle)}</strong>! To confirm your slot, please settle your first payment:</p>
+
+        <div style="margin:24px 0 0 0;padding:16px;border:1px solid #ddd;border-radius:8px;">
+            <p style="margin:0;font-weight:bold;">${escapeHtml(tierLabel)}</p>
+            <p style="margin:8px 0 0 0;font-size:18px;"><strong>${formatPeso(amountDueCentavos)}</strong> due now</p>
+            ${totalLine}
+            <p style="margin:8px 0 0 0;font-size:13px;color:#555;">Payment reference: <strong>${escapeHtml(reference)}</strong></p>
+        </div>
+        ${gcashInstructionsHtml({ amountCentavos: amountDueCentavos, reference })}
+
+        <p>Once we confirm your payment, we'll send your Pre-Work Starter Pack and class link.</p>
+
+        <p>Questions? Just reply to this email or message us on <a href="https://m.me/clmits">Messenger</a>.</p>
+
+        <p style="margin-top:24px;">Best regards,</p>
+        <p style="margin:0;"><strong>Christopher Lloyd Magno</strong><br>
+        Founder, CL Magno I.T. Solutions</p>
+        <p style="margin-top:8px;color:#555;">0918-685-1819<br>02 8654 2970</p>
+    </div>`;
+
+    return { subject, html };
+}
+
+module.exports = { reservationReceivedEmail, welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };

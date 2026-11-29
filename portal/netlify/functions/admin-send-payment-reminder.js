@@ -1,7 +1,7 @@
 const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
-const { createCheckoutSession } = require('./_lib/paymongo');
+const { GCASH, paymentReference } = require('./_lib/manualPayment');
 const { effectiveOffering } = require('./_lib/bootcampPricing');
 const { getOfferingSlots } = require('./_lib/slots');
 const { getPricingOverride } = require('./_lib/pricingOverrides');
@@ -10,11 +10,11 @@ const { sendMail } = require('./_lib/email');
 
 const POOL_LABELS = { early_bird: 'Early Bird', standard: 'Standard' };
 
-// Admin-only. Follows up a registration whose first payment never went
-// through: mints a fresh PayMongo link for the SAME amount they signed up
-// under (a promo price they locked in stays honored), and emails it with
-// the real slots-left count. The link is also returned so it can be sent
-// by SMS/Messenger if email fails or they don't read it.
+// Admin-only. Follows up a registration whose first payment hasn't come in:
+// emails GCash / cash instructions (manualPayment.js) for the SAME amount
+// they signed up under (a promo price they locked in stays honored), with
+// the real slots-left count. A plain-text version is also returned so it
+// can be sent by SMS/Messenger if email fails or they don't read it.
 //
 // Refuses when paying would no longer be valid: their tier's deadline has
 // passed, or its slot pool is already full.
@@ -81,35 +81,7 @@ exports.handler = async (event) => {
         return { statusCode: 409, body: JSON.stringify({ error: `No ${POOL_LABELS[tierDef.pool]} slots left — reminder not sent.` }) };
     }
 
-    const siteUrl = process.env.SITE_URL || 'https://clmits.com';
-
-    let session;
-    try {
-        session = await createCheckoutSession({
-            amountCentavos: reg.amount_centavos,
-            description: `CLMITS Bootcamp Reservation — ${offering.title} (${reg.tier_label})`,
-            successUrl: `${siteUrl}/reserved.html`,
-            cancelUrl: `${siteUrl}/index.html#bootcamps`,
-            metadata: { offering_slug: reg.offering_slug, tier: reg.tier, email: reg.email, registration_id: reg.id }
-        });
-    } catch (err) {
-        return { statusCode: 502, body: JSON.stringify({ error: err.message || 'Could not create a payment link.' }) };
-    }
-
-    // Keep the old session id so a payment through the previous link is
-    // still matched by the webhook. The status guard covers the webhook
-    // marking it paid while this request was in flight.
-    const [updated] = await sql`
-        update bootcamp_registrations
-        set previous_checkout_session_ids = array_append(previous_checkout_session_ids, paymongo_checkout_session_id),
-            paymongo_checkout_session_id = ${session.id},
-            status = 'pending'
-        where id = ${reg.id} and status <> 'paid'
-        returning id
-    `;
-    if (!updated) {
-        return { statusCode: 409, body: JSON.stringify({ error: 'This registration was just paid — no reminder needed.' }) };
-    }
+    const reference = paymentReference(reg.id);
 
     let emailSent = false;
     let emailError = null;
@@ -120,7 +92,7 @@ exports.handler = async (event) => {
             tierLabel: reg.tier_label,
             amountDueCentavos: reg.amount_centavos,
             totalCentavos: reg.total_price_centavos,
-            checkoutUrl: session.checkoutUrl,
+            reference,
             slotsLeft,
             poolLabel: POOL_LABELS[tierDef.pool],
             deadline: tierDef.deadline
@@ -148,6 +120,13 @@ exports.handler = async (event) => {
     return {
         statusCode: 200,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ emailSent, emailError, checkoutUrl: session.checkoutUrl, slotsLeft, reminderCount, lastRemindedAt })
+        body: JSON.stringify({
+            emailSent, emailError, slotsLeft, reminderCount, lastRemindedAt,
+            messageText: [
+                `Hi ${(reg.full_name || '').trim().split(/\s+/)[0] || 'there'}, a reminder to settle ₱${(reg.amount_centavos / 100).toLocaleString('en-PH')} to confirm your slot in ${offering.title} (${reg.tier_label}).`,
+                `GCash: ${GCASH.number} (${GCASH.name}) — put "${reference}" in the message, then reply with a screenshot of your receipt.`,
+                'If online payment isn’t possible, let us know and we’ll arrange to collect it in person. Thank you!'
+            ].join('\n')
+        })
     };
 };

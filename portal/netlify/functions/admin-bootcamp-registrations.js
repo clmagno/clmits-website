@@ -1,6 +1,7 @@
 const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
+const { GCASH, paymentReference } = require('./_lib/manualPayment');
 
 // Admin-only -- exposes registrant PII (name, email, phone) and payment data.
 exports.handler = async (event) => {
@@ -18,13 +19,15 @@ exports.handler = async (event) => {
     const registrations = await sql`
         select id, full_name, email, phone, offering_slug, tier, tier_label,
                amount_centavos, total_price_centavos, currency, status, created_at, paid_at,
-               reminder_count, last_reminded_at, plan_note, plan_overridden_at
+               reminder_count, last_reminded_at, plan_note, plan_overridden_at,
+               payment_method, payment_reference
         from bootcamp_registrations
         order by created_at desc
     `;
 
     const installments = await sql`
-        select id, registration_id, position, label, amount_centavos, status, paid_at
+        select id, registration_id, position, label, amount_centavos, status, paid_at,
+               payment_method, payment_reference
         from bootcamp_installments
         order by registration_id, position
     `;
@@ -39,6 +42,7 @@ exports.handler = async (event) => {
 
     const registrationsWithPlan = registrations.map((r) => ({
         ...r,
+        reference: paymentReference(r.id),
         installments: installmentsByRegistration.get(r.id) || []
     }));
 
@@ -51,6 +55,6 @@ exports.handler = async (event) => {
     return {
         statusCode: 200,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ registrations: registrationsWithPlan, bookPurchases })
+        body: JSON.stringify({ registrations: registrationsWithPlan, bookPurchases, gcash: GCASH })
     };
 };

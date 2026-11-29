@@ -1682,7 +1682,7 @@
             document.getElementById('reserveError').classList.add('hidden');
             document.getElementById('reserveForm').reset();
             document.getElementById('reserveSubmitBtn').disabled = true;
-            document.getElementById('reserveSubmitBtn').textContent = 'Continue to Payment →';
+            document.getElementById('reserveSubmitBtn').textContent = 'Reserve My Slot →';
             document.getElementById('reserveModal').classList.remove('hidden');
             document.body.style.overflow = 'hidden';
 
@@ -1729,7 +1729,7 @@
 
             const submitBtn = document.getElementById('reserveSubmitBtn');
             submitBtn.disabled = true;
-            submitBtn.textContent = 'Redirecting to payment…';
+            submitBtn.textContent = 'Reserving…';
 
             try {
                 const res = await fetch(BOOTCAMP_CHECKOUT_URL, {
@@ -1744,15 +1744,23 @@
                     })
                 });
                 const data = await res.json().catch(() => null);
-                if (!res.ok || !data || !data.checkoutUrl) {
-                    throw new Error((data && data.error) || 'Could not start checkout. Please try again.');
+                if (!res.ok || !data || !data.reserved) {
+                    throw new Error((data && data.error) || 'Could not reserve your slot. Please try again.');
                 }
-                window.location.href = data.checkoutUrl;
+                // Payment is GCash/cash now -- reserved.html shows how to pay.
+                const params = new URLSearchParams({
+                    ref: data.reference,
+                    amount: String(Math.round(data.amountDueCentavos / 100)),
+                    gcash: data.gcashNumber,
+                    name: data.gcashName,
+                    emailed: data.emailSent ? '1' : '0'
+                });
+                window.location.href = `reserved.html?${params}`;
             } catch (err) {
                 errorEl.textContent = err.message || 'Something went wrong. Please try again.';
                 errorEl.classList.remove('hidden');
                 submitBtn.disabled = false;
-                submitBtn.textContent = 'Continue to Payment →';
+                submitBtn.textContent = 'Reserve My Slot →';
             }
         });
         });
@@ -1789,8 +1797,8 @@
 
                 <p id="reserveError" class="hidden rounded-lg bg-red-50 p-3 text-xs font-bold text-red-600"></p>
 
-                <button id="reserveSubmitBtn" type="submit" class="w-full rounded-lg bg-ink px-5 py-3 text-sm font-black text-white transition hover:brightness-110">Continue to Payment →</button>
-                <p class="text-center text-[11px] text-gray-400">You'll be redirected to PayMongo's secure checkout (GCash, Maya, card, or QR Ph).</p>
+                <button id="reserveSubmitBtn" type="submit" class="w-full rounded-lg bg-ink px-5 py-3 text-sm font-black text-white transition hover:brightness-110">Reserve My Slot →</button>
+                <p class="text-center text-[11px] text-gray-400">Next, you'll get GCash payment instructions (or arrange to pay in cash). Your slot is confirmed once payment is received.</p>
             </form>
         </div>
     </div>

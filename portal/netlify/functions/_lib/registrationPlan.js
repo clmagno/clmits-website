@@ -149,11 +149,11 @@ async function applyPlan(sql, registrationId, plan) {
     const [updated] = await sql`
         select id, full_name, email, phone, offering_slug, tier, tier_label,
                amount_centavos, total_price_centavos, currency, status, created_at, paid_at,
-               reminder_count, last_reminded_at, plan_note, plan_overridden_at
+               reminder_count, last_reminded_at, plan_note, plan_overridden_at, payment_method, payment_reference
         from bootcamp_registrations where id = ${registrationId}
     `;
     const installments = await sql`
-        select id, registration_id, position, label, amount_centavos, status, paid_at
+        select id, registration_id, position, label, amount_centavos, status, paid_at, payment_method, payment_reference
         from bootcamp_installments
         where registration_id = ${registrationId}
         order by position

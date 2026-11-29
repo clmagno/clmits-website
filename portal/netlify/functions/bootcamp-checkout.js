@@ -1,5 +1,8 @@
+const crypto = require('crypto');
 const { getDb } = require('./_lib/db');
-const { createCheckoutSession } = require('./_lib/paymongo');
+const { GCASH, paymentReference } = require('./_lib/manualPayment');
+const { reservationReceivedEmail } = require('./_lib/emailTemplates');
+const { sendMail } = require('./_lib/email');
 const { getTier, resolveOffering } = require('./_lib/bootcampPricing');
 const { getOfferingSlots } = require('./_lib/slots');
 const { getPricingOverride } = require('./_lib/pricingOverrides');
@@ -68,33 +71,22 @@ exports.handler = async (event) => {
         return { statusCode: 409, headers, body: JSON.stringify({ error }) };
     }
 
-    const siteUrl = process.env.SITE_URL || 'https://clmits.com';
-
-    // Only the first installment is charged now (the down payment, or the
-    // full amount for a single-payment tier). Anything after that is
-    // scheduled in bootcamp_installments and collected later via a
-    // separately generated PayMongo link -- see admin-generate-installment-checkout.js.
+    // Payment is GCash or cash, not PayMongo (manualPayment.js): the
+    // registration is saved unpaid and the registrant gets the instructions
+    // on reserved.html and by email; an admin marks it paid once the receipt
+    // screenshot comes in. Only the first installment is due now (the down
+    // payment, or the full amount for a single-payment tier); the rest are
+    // scheduled in bootcamp_installments.
     const firstInstallment = tier.installments[0];
     const remainingInstallments = tier.installments.slice(1);
 
-    let session;
-    try {
-        session = await createCheckoutSession({
-            amountCentavos: firstInstallment.amountCentavos,
-            description: `CLMITS Bootcamp Reservation — ${tier.offeringTitle} (${tier.label}) — ${firstInstallment.label}`,
-            successUrl: `${siteUrl}/reserved.html`,
-            cancelUrl: `${siteUrl}/index.html#bootcamps`,
-            metadata: { offering_slug: offeringSlug, tier: tierKey, email, ...(tier.promo ? { promo: tier.promo.id } : {}) }
-        });
-    } catch (err) {
-        return { statusCode: 502, headers, body: JSON.stringify({ error: err.message || 'Could not start checkout.' }) };
-    }
-
+    // paymongo_checkout_session_id is unique + not null from the PayMongo
+    // days; a 'manual-' placeholder never matches a webhook event.
     const [registration] = await sql`
         insert into bootcamp_registrations
             (full_name, email, phone, offering_slug, tier, tier_label, amount_centavos, total_price_centavos, paymongo_checkout_session_id, status)
         values
-            (${fullName}, ${email}, ${phone || null}, ${offeringSlug}, ${tierKey}, ${tier.label}, ${firstInstallment.amountCentavos}, ${tier.totalCentavos}, ${session.id}, 'pending')
+            (${fullName}, ${email}, ${phone || null}, ${offeringSlug}, ${tierKey}, ${tier.label}, ${firstInstallment.amountCentavos}, ${tier.totalCentavos}, ${'manual-' + crypto.randomUUID()}, 'pending')
         returning id
     `;
 
@@ -106,9 +98,36 @@ exports.handler = async (event) => {
         `;
     }
 
+    const reference = paymentReference(registration.id);
+    let emailSent = false;
+    try {
+        const { subject, html } = reservationReceivedEmail({
+            fullName,
+            offeringTitle: tier.offeringTitle,
+            tierLabel: tier.label,
+            amountDueCentavos: firstInstallment.amountCentavos,
+            totalCentavos: tier.totalCentavos,
+            reference,
+            note: tier.note
+        });
+        await sendMail({ to: email, subject, html });
+        emailSent = true;
+    } catch (err) {
+        // The reservation is saved and reserved.html shows the same
+        // instructions -- an email failure mustn't fail the request.
+        console.error('Failed to send reservation email', err);
+    }
+
     return {
         statusCode: 200,
         headers,
-        body: JSON.stringify({ checkoutUrl: session.checkoutUrl })
+        body: JSON.stringify({
+            reserved: true,
+            reference,
+            amountDueCentavos: firstInstallment.amountCentavos,
+            gcashNumber: GCASH.number,
+            gcashName: GCASH.name,
+            emailSent
+        })
     };
 };

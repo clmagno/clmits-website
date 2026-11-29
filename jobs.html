@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-QBSRH8GYGQ"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-QBSRH8GYGQ');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Who's Hiring — Data, Cloud & Automation Jobs | CL Magno I.T. Solutions</title>
+    <meta name="description" content="Data, cloud, and automation jobs that use the skills taught in our bootcamps — with the program that helps you land each one. Updated daily.">
+    <meta property="og:title" content="Who's hiring for data, cloud & automation skills">
+    <meta property="og:description" content="Real job openings that use Python, SQL, cloud, and data engineering skills — and the bootcamp that teaches them. Updated daily.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://clmits.com/jobs.html">
+    <meta property="og:image" content="https://clmits.com/img/share/cloud-de-bundle-og.png">
+    <link rel="canonical" href="https://clmits.com/jobs.html">
+    <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32x32.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { ink: '#050505', graphite: '#171717', paper: '#f7f7f7', line: '#dddddd', signal: '#0f8ec2' } } }
+        }
+    </script>
+    <style>
+        body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen bg-paper text-ink antialiased">
+    <nav class="sticky top-0 z-50 border-b border-line/80 bg-white/95 backdrop-blur-xl">
+        <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
+            <a href="index.html" class="flex items-center gap-3" aria-label="CL Magno I.T. Solutions home">
+                <img src="img/clmits.png" alt="CLMITS logo" class="h-10 w-10 rounded-xl object-contain">
+                <span class="text-sm font-black tracking-tight sm:text-base">CL Magno I.T. Solutions</span>
+            </a>
+            <div class="flex items-center gap-5 text-sm font-bold">
+                <a href="index.html#bootcamps" class="hidden hover:text-signal sm:inline">Bootcamps</a>
+                <a href="jobs.html" class="text-signal">Jobs</a>
+                <a href="https://portal.clmits.com/login.html" class="hover:text-signal">Sign In</a>
+            </div>
+        </div>
+    </nav>
+
+    <header class="bg-ink text-white">
+        <div class="mx-auto max-w-6xl px-5 py-14">
+            <p class="text-xs font-black uppercase tracking-[0.3em] text-signal">Who's Hiring</p>
+            <h1 class="mt-3 max-w-3xl text-4xl font-black tracking-[-0.03em] sm:text-5xl">Real jobs that use the skills we teach</h1>
+            <p class="mt-4 max-w-2xl text-base leading-7 text-white/70">Data, cloud, and automation openings, updated daily. Each one shows the skills it asks for &mdash; and which of our bootcamps will help you land it.</p>
+            <div id="stats" class="mt-6 flex flex-wrap gap-6 text-sm"></div>
+        </div>
+    </header>
+
+    <main class="mx-auto max-w-6xl px-5 py-10">
+        <div class="flex flex-wrap items-center gap-2" id="programFilter"></div>
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+            <input id="search" type="search" placeholder="Search title, company, or skill (e.g. Python)..." class="w-full max-w-md rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink">
+            <label class="flex items-center gap-2 text-sm font-bold text-gray-600">
+                <input id="phOnly" type="checkbox" class="h-4 w-4"> Open to applicants in the Philippines
+            </label>
+            <span id="count" class="ml-auto text-xs font-bold text-gray-500"></span>
+        </div>
+
+        <div class="mt-6 grid gap-8 lg:grid-cols-[1fr_300px]">
+            <div>
+                <p id="loading" class="py-16 text-center text-sm font-bold text-gray-500">Loading jobs...</p>
+                <div id="jobList" class="space-y-4"></div>
+                <div id="more" class="mt-6 hidden text-center">
+                    <button type="button" id="moreBtn" class="rounded-lg border border-line bg-white px-5 py-2.5 text-sm font-black hover:border-ink">Show more jobs</button>
+                </div>
+                <p id="empty" class="hidden py-16 text-center text-sm text-gray-500">No jobs match your filters.</p>
+            </div>
+
+            <aside class="space-y-4 lg:sticky lg:top-24 lg:self-start">
+                <div class="rounded-2xl bg-ink p-6 text-white">
+                    <p class="text-xs font-black uppercase tracking-wide text-signal">Get job-ready</p>
+                    <h2 class="mt-2 text-xl font-black">Learn the skills these employers want</h2>
+                    <p class="mt-2 text-sm text-white/70">Live, project-based bootcamps. Build a portfolio you can show in interviews.</p>
+                    <div id="programList" class="mt-4 space-y-2"></div>
+                </div>
+                <div class="rounded-2xl border border-line bg-white p-5 text-sm">
+                    <p class="font-black">Already a student?</p>
+                    <p class="mt-1 text-gray-600">Your portal's Job Hunt matches these jobs to the skills you've proven in your graded projects.</p>
+                    <a href="https://portal.clmits.com/jobs.html" class="mt-3 inline-block font-black text-signal hover:underline">Open Job Hunt &rarr;</a>
+                </div>
+            </aside>
+        </div>
+
+        <p class="mt-12 text-center text-xs text-gray-400">
+            Listings from <a href="https://jobicy.com" target="_blank" rel="noopener" class="underline">Jobicy</a> and
+            <a href="https://remotive.com" target="_blank" rel="noopener" class="underline">Remotive</a>, plus roles picked by CL Magno I.T. Solutions.
+            Always apply on the original posting. We're not affiliated with these employers.
+        </p>
+    </main>
+
+    <script>
+        const API = 'https://portal.clmits.com/.netlify/functions/public-jobs';
+        const PAGE = 20;
+        const SOURCE = { jobicy: 'Jobicy', remotive: 'Remotive', manual: 'CL Magno I.T. Solutions' };
+        const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const ago = (iso) => {
+            if (!iso) return '';
+            const d = Math.floor((Date.now() - new Date(iso)) / 86400000);
+            return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 30 ? `${d} days ago` : new Date(iso).toLocaleDateString();
+        };
+        // Homepage card anchor + reserve form for each bootcamp.
+        const programLink = (slug) => `index.html?reserve=${slug}#bootcamp-${slug}`;
+
+        let all = [];
+        let programs = [];
+        let program = '';
+        let shown = PAGE;
+
+        function card(j) {
+            const taught = new Set(j.learnIn.flatMap((p) => p.covers));
+            const chips = [...j.skills].sort((a, b) => taught.has(b) - taught.has(a)).map((s) => taught.has(s)
+                ? `<span class="rounded-md bg-signal/10 px-2 py-0.5 text-[11px] font-bold text-signal">${esc(s)}</span>`
+                : `<span class="rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-500">${esc(s)}</span>`).join(' ');
+            const meta = [j.company, j.location, j.jobType, j.level && j.level !== 'Any' ? j.level : null, j.salary].filter(Boolean).map(esc).join(' &middot; ');
+            const learn = j.learnIn.map((p) => `
+                <a href="${programLink(p.slug)}" class="flex items-center justify-between gap-3 rounded-lg border border-signal/30 bg-signal/5 px-3 py-2 hover:border-signal">
+                    <span class="text-xs"><span class="font-black text-ink">${esc(p.title)}</span>
+                        <span class="block text-gray-600">teaches ${p.covers.map(esc).join(', ')}</span></span>
+                    <span class="shrink-0 text-xs font-black text-signal">See program &rarr;</span>
+                </a>`).join('');
+            return `
+                <article class="rounded-2xl border ${j.featured ? 'border-ink' : 'border-line'} bg-white p-5">
+                    <div class="flex flex-wrap gap-1.5">
+                        ${j.featured ? '<span class="rounded bg-ink px-2 py-0.5 text-[10px] font-black uppercase text-white">Recommended by CLMITS</span>' : ''}
+                        ${j.phFriendly ? '<span class="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-black uppercase text-amber-700">Open to PH</span>' : ''}
+                    </div>
+                    <h2 class="mt-1 text-lg font-black leading-snug">${esc(j.title)}</h2>
+                    <p class="mt-0.5 text-xs text-gray-500">${meta}</p>
+                    ${j.excerpt ? `<p class="mt-2 line-clamp-2 text-sm text-gray-600">${esc(j.excerpt)}&hellip;</p>` : ''}
+                    <div class="mt-3 flex flex-wrap gap-1.5">${chips}</div>
+                    <p class="mt-4 text-[11px] font-black uppercase tracking-wide text-gray-500">Skills you can learn with us</p>
+                    <div class="mt-2 grid gap-2 sm:grid-cols-2">${learn}</div>
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                        <span class="text-[11px] text-gray-400">${j.source === 'manual' ? 'Added by' : 'via'} ${SOURCE[j.source] || esc(j.source)} &middot; posted ${ago(j.postedAt)}</span>
+                        <a href="${esc(j.url)}" target="_blank" rel="noopener nofollow" data-job="${esc(j.id)}" class="rounded-lg bg-ink px-4 py-2 text-xs font-black text-white hover:brightness-110">View job${j.source !== 'manual' ? ' on ' + SOURCE[j.source] : ''} &rarr;</a>
+                    </div>
+                </article>`;
+        }
+
+        function filtered() {
+            const q = document.getElementById('search').value.trim().toLowerCase();
+            const ph = document.getElementById('phOnly').checked;
+            return all.filter((j) => (!program || j.learnIn.some((p) => p.slug === program))
+                && (!ph || j.phFriendly)
+                && (!q || `${j.title} ${j.company || ''} ${j.skills.join(' ')}`.toLowerCase().includes(q)));
+        }
+
+        function render() {
+            const list = filtered();
+            document.getElementById('jobList').innerHTML = list.slice(0, shown).map(card).join('');
+            document.getElementById('empty').classList.toggle('hidden', list.length > 0);
+            document.getElementById('more').classList.toggle('hidden', list.length <= shown);
+            document.getElementById('count').textContent = `${list.length} job${list.length === 1 ? '' : 's'}`;
+            document.querySelectorAll('[data-program]').forEach((b) => {
+                const on = b.dataset.program === program;
+                b.className = `rounded-full px-3 py-1.5 text-xs font-black ${on ? 'bg-ink text-white' : 'border border-line bg-white hover:border-ink'}`;
+            });
+        }
+
+        (async () => {
+            let data;
+            try {
+                const res = await fetch(API);
+                data = await res.json();
+            } catch (err) {
+                document.getElementById('loading').textContent = 'Could not load jobs right now. Please try again later.';
+                return;
+            }
+            document.getElementById('loading').classList.add('hidden');
+            all = data.jobs || [];
+            programs = data.programs || [];
+
+            const count = (slug) => all.filter((j) => j.learnIn.some((p) => p.slug === slug)).length;
+            document.getElementById('stats').innerHTML = `
+                <span><span class="text-2xl font-black">${all.length}</span> <span class="text-white/60">open roles</span></span>
+                <span><span class="text-2xl font-black">${all.filter((j) => j.phFriendly).length}</span> <span class="text-white/60">open to PH applicants</span></span>`;
+            document.getElementById('programFilter').innerHTML =
+                `<span class="mr-1 text-xs font-black uppercase tracking-wide text-gray-500">Jobs for skills taught in:</span>
+                 <button type="button" data-program="">All programs</button>` +
+                programs.map((p) => `<button type="button" data-program="${p.slug}">${esc(p.title)} (${count(p.slug)})</button>`).join('');
+            document.getElementById('programList').innerHTML = programs.map((p) => `
+                <a href="${programLink(p.slug)}" class="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-sm hover:bg-white/10">
+                    <span class="font-bold">${esc(p.title)}</span>
+                    <span class="text-xs text-white/50">${count(p.slug)} jobs</span>
+                </a>`).join('');
+
+            const pre = new URLSearchParams(location.search).get('program');
+            if (pre && programs.some((p) => p.slug === pre)) program = pre;
+
+            document.getElementById('programFilter').addEventListener('click', (e) => {
+                const b = e.target.closest('[data-program]');
+                if (!b) return;
+                program = b.dataset.program;
+                shown = PAGE;
+                render();
+            });
+            ['search', 'phOnly'].forEach((id) => document.getElementById(id).addEventListener('input', () => { shown = PAGE; render(); }));
+            document.getElementById('moreBtn').addEventListener('click', () => { shown += PAGE; render(); });
+            document.getElementById('jobList').addEventListener('click', (e) => {
+                const a = e.target.closest('[data-job]');
+                if (a && window.gtag) gtag('event', 'job_click', { item_id: a.dataset.job });
+            });
+            render();
+        })();
+    </script>
+</body>
+</html>

@@ -95,6 +95,7 @@
                 <a href="#work" class="hover:text-signal">Our Work</a>
                 <a href="#bootcamps" class="hover:text-signal">Bootcamps</a>
                 <a href="#books" class="hover:text-signal">Books</a>
+                <a href="jobs.html" class="hover:text-signal">Jobs</a>
                 <a href="downloads.html" class="hover:text-signal">Downloads</a>
                 <a href="#contact" class="hover:text-signal">Contact</a>
             </div>
@@ -117,6 +118,7 @@
                 <a href="#bootcamps" class="rounded-xl px-3 py-2 hover:bg-gray-100">Bootcamps</a>
                 <a href="#preview" class="rounded-xl px-3 py-2 hover:bg-gray-100">Self-Paced</a>
                 <a href="#books" class="rounded-xl px-3 py-2 hover:bg-gray-100">Books</a>
+                <a href="jobs.html" class="rounded-xl px-3 py-2 hover:bg-gray-100">Jobs</a>
                 <a href="downloads.html" class="rounded-xl px-3 py-2 hover:bg-gray-100">Downloads</a>
                 <a href="#contact" class="rounded-xl px-3 py-2 hover:bg-gray-100">Contact</a>
                 <a href="https://portal.clmits.com/login.html" class="rounded-xl px-3 py-2 font-black text-signal hover:bg-gray-100">Sign In</a>
@@ -751,6 +753,22 @@
                 </div>
 
                 <p class="mt-8 text-center text-xs text-white/40">Pay securely online via GCash, Maya, card, or QR Ph — powered by PayMongo. Your slot is confirmed instantly once payment goes through.</p>
+            </div>
+        </section>
+
+        <!-- Who's hiring: live jobs that use skills from our bootcamps (public-jobs.js); full list on jobs.html. -->
+        <section id="hiring" class="hidden border-t border-white/10 bg-ink">
+            <div class="mx-auto max-w-7xl px-5 py-14 sm:px-6 lg:px-8">
+                <div class="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <p class="text-xs font-black uppercase tracking-[0.3em] text-signal">Who's Hiring</p>
+                        <h2 class="mt-3 text-3xl font-black tracking-[-0.03em] text-white sm:text-4xl">Companies are hiring for these skills right now</h2>
+                        <p class="mt-3 max-w-2xl text-sm leading-6 text-white/60">Real openings, updated daily &mdash; each one shows the bootcamp that teaches what it asks for.</p>
+                    </div>
+                    <a href="jobs.html" id="hiringAll" class="rounded-xl bg-white px-5 py-3 text-sm font-black text-ink transition hover:-translate-y-0.5">See all jobs &rarr;</a>
+                </div>
+                <div id="hiringPrograms" class="mt-6 flex flex-wrap gap-2"></div>
+                <div id="hiringJobs" class="mt-6 grid gap-4 md:grid-cols-3"></div>
             </div>
         </section>
 
@@ -2025,6 +2043,43 @@
                     </figcaption>
                 </figure>`).join('');
             document.getElementById('studentReviews').classList.remove('hidden');
+        })();
+    </script>
+    <script>
+        // "Who's hiring" strip -- 3 recent jobs + per-bootcamp job counts.
+        (async () => {
+            let data;
+            try {
+                const res = await fetch('https://portal.clmits.com/.netlify/functions/public-jobs');
+                if (!res.ok) return;
+                data = await res.json();
+            } catch (err) { return; }
+            const jobs = data.jobs || [];
+            if (jobs.length < 3) return;
+            const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const count = (slug) => jobs.filter((j) => j.learnIn.some((p) => p.slug === slug)).length;
+            document.getElementById('hiringAll').innerHTML = `See all ${jobs.length} jobs &rarr;`;
+            document.getElementById('hiringPrograms').innerHTML = (data.programs || []).map((p) => `
+                <a href="jobs.html?program=${p.slug}" class="rounded-full border border-white/15 px-3 py-1.5 text-xs font-bold text-white/80 hover:border-white hover:text-white">
+                    <span class="font-black text-white">${count(p.slug)}</span> jobs use skills from ${esc(p.title)}
+                </a>`).join('');
+            // Prefer featured and PH-friendly roles for the preview.
+            const pick = [...jobs].sort((a, b) => (b.featured - a.featured) || (b.phFriendly - a.phFriendly)).slice(0, 3);
+            document.getElementById('hiringJobs').innerHTML = pick.map((j) => {
+                const p = j.learnIn[0];
+                return `
+                    <article class="flex flex-col rounded-2xl border border-white/10 bg-graphite p-5">
+                        ${j.phFriendly ? '<span class="mb-2 w-fit rounded bg-amber-400/15 px-2 py-0.5 text-[10px] font-black uppercase text-amber-300">Open to PH</span>' : ''}
+                        <h3 class="text-base font-black leading-snug text-white">${esc(j.title)}</h3>
+                        <p class="mt-1 text-xs text-white/50">${esc([j.company, j.location].filter(Boolean).join(' · '))}</p>
+                        <div class="mt-3 flex flex-wrap gap-1.5">${j.skills.slice(0, 5).map((s) => `<span class="rounded bg-white/5 px-2 py-0.5 text-[11px] font-bold text-white/70">${esc(s)}</span>`).join('')}</div>
+                        <a href="index.html?reserve=${p.slug}#bootcamp-${p.slug}" class="mt-4 block rounded-lg border border-signal/40 bg-signal/10 px-3 py-2 text-xs text-white/80 hover:border-signal">
+                            Learn ${esc(p.covers.slice(0, 3).join(', '))} in <span class="font-black text-white">${esc(p.title)}</span> &rarr;
+                        </a>
+                        <a href="${esc(j.url)}" target="_blank" rel="noopener nofollow" class="mt-auto pt-4 text-xs font-bold text-white/50 hover:text-white">View job on ${j.source === 'manual' ? 'the employer site' : j.source === 'jobicy' ? 'Jobicy' : 'Remotive'} &rarr;</a>
+                    </article>`;
+            }).join('');
+            document.getElementById('hiring').classList.remove('hidden');
         })();
     </script>
 </body>

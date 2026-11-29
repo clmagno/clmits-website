@@ -145,7 +145,7 @@
             return new Date(iso).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
         }
         function escapeHtml(s) {
-            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
         function fmtPeso(centavos) {
             return `₱${(centavos / 100).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
@@ -181,7 +181,8 @@
             const paidCentavos = plan.filter((p) => p.status === 'paid').reduce((sum, p) => sum + p.amount_centavos, 0);
             const dueMatch = /on or before ([^)]+)/i.exec(inst.label || '');
             const dueDate = dueMatch ? dueMatch[1].trim() : null;
-            const isEarlyBird = /^early_bird/.test(reg.tier || '');
+            // Custom (discounted) terms aren't the Early Bird deal -- skip that wording.
+            const isEarlyBird = /^early_bird/.test(reg.tier || '') && !reg.plan_overridden_at;
 
             const lines = [
                 `Hi ${firstName},`,
@@ -278,20 +279,153 @@
             }
             const cohortOptions = opts.map((c) => `<option value="${c.id}">${escapeHtml(c.course_title)} — ${escapeHtml(c.name)}</option>`).join('');
             const guessedTier = guessTier(r.tier);
+            const inputCls = 'mt-1 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs outline-none focus:border-ink';
+            const t = currentTerms(r);
+            const paidInstNote = t.paidInstallmentsCentavos
+                ? `<p class="mt-2 text-[11px] text-gray-500">Already paid in installments: ${fmtPeso(t.paidInstallmentsCentavos)} &mdash; kept as-is; enter the balance still owed after it.</p>`
+                : '';
+            const pendingNote = r.installments.some((i) => i.status === 'pending')
+                ? '<p class="mt-1 text-[11px] font-bold text-amber-600">This plan has payment links already sent &mdash; saving new terms replaces them, and those old links will no longer be credited.</p>'
+                : '';
             return `
                 <tr class="addCohortRow hidden" data-add-cohort-detail="${r.id}">
                     <td colspan="8" class="bg-paper px-4 py-3">
-                        <form data-add-cohort-form data-reg-id="${r.id}" class="flex flex-wrap items-center gap-2">
-                            <select name="cohortId" required class="rounded-lg border border-gray-300 px-2 py-1.5 text-xs outline-none focus:border-ink">${cohortOptions}</select>
-                            <select name="tier" class="rounded-lg border border-gray-300 px-2 py-1.5 text-xs outline-none focus:border-ink">
-                                <option value="early_bird" ${guessedTier === 'early_bird' ? 'selected' : ''}>Early Bird</option>
-                                <option value="standard" ${guessedTier === 'standard' ? 'selected' : ''}>Standard</option>
-                            </select>
-                            <button type="submit" class="rounded-lg bg-ink px-3 py-1.5 text-xs font-black text-white hover:brightness-110">Confirm</button>
-                            <p data-add-cohort-result class="text-xs font-bold"></p>
+                        <form data-add-cohort-form data-reg-id="${r.id}">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select name="cohortId" required class="rounded-lg border border-gray-300 px-2 py-1.5 text-xs outline-none focus:border-ink">${cohortOptions}</select>
+                                <select name="tier" class="rounded-lg border border-gray-300 px-2 py-1.5 text-xs outline-none focus:border-ink">
+                                    <option value="early_bird" ${guessedTier === 'early_bird' ? 'selected' : ''}>Early Bird</option>
+                                    <option value="standard" ${guessedTier === 'standard' ? 'selected' : ''}>Standard</option>
+                                </select>
+                                <label class="flex items-center gap-1.5 text-xs font-bold text-gray-600">
+                                    <input type="checkbox" name="overridePlan" class="h-4 w-4"> Custom payment terms (special discount)
+                                </label>
+                            </div>
+
+                            <fieldset data-plan-fields disabled class="mt-3 hidden rounded-lg border border-line bg-white p-3">
+                                <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                                    <label class="text-[11px] font-black uppercase tracking-wide text-gray-500">Down payment (₱)
+                                        <input name="dp" type="number" min="1" step="1" required value="${t.dpPesos}" class="${inputCls}">
+                                    </label>
+                                    <label class="text-[11px] font-black uppercase tracking-wide text-gray-500">Remaining balance (₱)
+                                        <input name="balance" type="number" min="0" step="1" required value="${t.balancePesos}" class="${inputCls}">
+                                    </label>
+                                    <label class="text-[11px] font-black uppercase tracking-wide text-gray-500">No. of installments
+                                        <input name="count" type="number" min="0" max="12" step="1" required value="${t.count}" class="${inputCls}">
+                                    </label>
+                                    <label class="text-[11px] font-black uppercase tracking-wide text-gray-500">Monthly payment (₱)
+                                        <input name="monthly" type="number" min="0" step="1" value="${t.monthlyPesos}" class="${inputCls}">
+                                    </label>
+                                    <label class="text-[11px] font-black uppercase tracking-wide text-gray-500">First due date <span class="normal-case font-bold text-gray-400">(optional)</span>
+                                        <input name="firstDue" type="date" class="${inputCls}">
+                                    </label>
+                                </div>
+                                <div class="mt-3 flex flex-wrap items-center gap-4">
+                                    <label class="flex items-center gap-1.5 text-xs font-bold text-gray-600">
+                                        <input type="checkbox" name="dpReceived" class="h-4 w-4" ${r.status === 'paid' ? 'checked' : ''}> Down payment received
+                                    </label>
+                                    <input name="note" type="text" maxlength="300" placeholder="Discount / reason (e.g. Referral discount -₱2,000)" value="${escapeHtml(r.plan_note || '')}" class="min-w-[16rem] flex-1 rounded-lg border border-gray-300 px-2 py-1.5 text-xs outline-none focus:border-ink">
+                                </div>
+                                ${paidInstNote}
+                                <p data-plan-preview class="mt-2 text-xs font-bold"></p>
+                                ${pendingNote}
+                            </fieldset>
+
+                            <div class="mt-3 flex flex-wrap items-center gap-2">
+                                <button type="submit" class="rounded-lg bg-ink px-3 py-1.5 text-xs font-black text-white hover:brightness-110 disabled:opacity-60">Confirm</button>
+                                <button type="button" data-save-terms-only class="hidden rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-black text-ink hover:bg-gray-50 disabled:opacity-60">Save Terms Only (no enrollment / email)</button>
+                                <p data-add-cohort-result class="text-xs font-bold"></p>
+                            </div>
                         </form>
                     </td>
                 </tr>`;
+        }
+
+        // The registration's current terms, to prefill the override form.
+        function currentTerms(r) {
+            const unpaid = r.installments.filter((i) => i.status !== 'paid');
+            const paidInstallmentsCentavos = r.installments.filter((i) => i.status === 'paid').reduce((s, i) => s + i.amount_centavos, 0);
+            const balance = unpaid.reduce((s, i) => s + i.amount_centavos, 0);
+            return {
+                paidInstallmentsCentavos,
+                dpPesos: Math.round(r.amount_centavos / 100),
+                balancePesos: Math.round(balance / 100),
+                count: unpaid.length,
+                monthlyPesos: unpaid.length ? Math.round(unpaid[0].amount_centavos / 100) : 0
+            };
+        }
+
+        // Mirrors _lib/registrationPlan.js parsePlan: the last installment
+        // absorbs the difference so the schedule always sums to the balance.
+        // Mirrors dueDateText in _lib/registrationPlan.js: same day each
+        // month, clamped to month end (Jan 31 -> Feb 28).
+        const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        function dueDateText(firstYmd, monthsLater) {
+            const [y, mo, d] = firstYmd.split('-').map(Number);
+            const target = new Date(Date.UTC(y, mo - 1 + monthsLater, 1));
+            const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+            return `${MONTHS[target.getUTCMonth()]} ${Math.min(d, lastDay)}, ${target.getUTCFullYear()}`;
+        }
+
+        function readPlan(form) {
+            const peso = (v) => Math.round(Number(v) * 100);
+            const dp = peso(form.dp.value);
+            const balance = peso(form.balance.value || 0);
+            const count = Number(form.count.value || 0);
+            const monthly = peso(form.monthly.value || 0);
+            let error = null;
+            let amounts = [];
+            if (!(dp > 0)) error = 'Down payment must be more than ₱0.';
+            else if (!(balance >= 0)) error = 'Remaining balance can’t be negative.';
+            else if (!Number.isInteger(count) || count < 0 || count > 12) error = 'Number of installments must be 0–12.';
+            else if (balance === 0 && count !== 0) error = 'No remaining balance — set installments to 0.';
+            else if (balance > 0 && count === 0) error = 'There’s a remaining balance — set at least 1 installment.';
+            else if (balance > 0 && !(monthly > 0)) error = 'Monthly payment must be more than ₱0.';
+            else if (balance > 0) {
+                const last = balance - monthly * (count - 1);
+                if (last <= 0) error = 'Monthly × installments is more than the balance — lower the monthly amount.';
+                else amounts = [...Array(count - 1).fill(monthly), last];
+            }
+            return {
+                error,
+                amounts,
+                payload: {
+                    downPaymentCentavos: dp,
+                    balanceCentavos: balance,
+                    installmentCount: count,
+                    monthlyCentavos: monthly,
+                    dpReceived: form.dpReceived.checked,
+                    firstDueDate: form.firstDue.value || null,
+                    note: form.note.value.trim() || null
+                }
+            };
+        }
+
+        function updatePlanPreview(form, reg) {
+            const el = form.querySelector('[data-plan-preview]');
+            const { error, amounts, payload } = readPlan(form);
+            if (error) {
+                el.textContent = error;
+                el.className = 'mt-2 text-xs font-bold text-red-600';
+                return;
+            }
+            const paidInst = currentTerms(reg).paidInstallmentsCentavos;
+            const total = payload.downPaymentCentavos + paidInst + payload.balanceCentavos;
+            let schedule = 'paid in full with the down payment';
+            if (amounts.length === 1) schedule = `1 payment of ${fmtPeso(amounts[0])}`;
+            else if (amounts.length > 1) {
+                const last = amounts[amounts.length - 1];
+                schedule = last === amounts[0]
+                    ? `${amounts.length} × ${fmtPeso(amounts[0])} monthly`
+                    : `${amounts.length - 1} × ${fmtPeso(amounts[0])} + last ${fmtPeso(last)}`;
+            }
+            const wasTotal = reg.total_price_centavos;
+            const diff = total !== wasTotal ? ` <span class="text-gray-400">(was ${fmtPeso(wasTotal)} &mdash; ${total < wasTotal ? `${fmtPeso(wasTotal - total)} off` : `${fmtPeso(total - wasTotal)} more`})</span>` : '';
+            const first = payload.firstDueDate;
+            if (first && amounts.length === 1) schedule += `, due ${dueDateText(first, 0)}`;
+            else if (first && amounts.length > 1) schedule += `, due monthly ${dueDateText(first, 0)} &rarr; ${dueDateText(first, amounts.length - 1)}`;
+            el.innerHTML = `New total ${fmtPeso(total)}${diff} &middot; DP ${fmtPeso(payload.downPaymentCentavos)} ${payload.dpReceived ? '(received)' : '(not yet received)'} &middot; ${schedule}`;
+            el.className = 'mt-2 text-xs font-bold text-ink';
         }
 
         function renderPlanDetailRow(r) {
@@ -372,7 +506,7 @@
             return data.emailSent;
         }
 
-        function renderRow(r) {
+        function renderMainRow(r) {
             const hasPlan = r.installments.length > 0;
             const amountCell = `
                 ${fmtPeso(r.amount_centavos)}${r.status === 'paid' ? '' : ' <span class="text-xs text-gray-400">(unpaid)</span>'}
@@ -388,7 +522,11 @@
                         ${r.phone ? `<div class="text-xs text-gray-400">${escapeHtml(r.phone)}</div>` : ''}
                     </td>
                     <td class="px-4 py-3">${escapeHtml(r.offering_slug)}</td>
-                    <td class="px-4 py-3">${escapeHtml(r.tier_label)}</td>
+                    <td class="px-4 py-3">
+                        ${escapeHtml(r.tier_label)}
+                        ${r.plan_overridden_at ? `<div class="mt-1"><span class="rounded-md bg-violet-100 px-2 py-0.5 text-[11px] font-black text-violet-700" title="Custom terms set ${escapeHtml(fmtDate(r.plan_overridden_at))}">Custom terms</span></div>` : ''}
+                        ${r.plan_note ? `<div class="mt-1 text-xs text-gray-500">${escapeHtml(r.plan_note)}</div>` : ''}
+                    </td>
                     <td class="px-4 py-3">${amountCell}</td>
                     <td class="px-4 py-3">${statusBadge(r.status)}</td>
                     <td class="px-4 py-3 text-gray-600">${fmtDate(r.paid_at || r.created_at)}</td>
@@ -398,7 +536,27 @@
                     </td>
                 </tr>`;
 
-            return mainRow + (hasPlan ? renderPlanDetailRow(r) : '') + renderAddCohortRow(r);
+            return mainRow + (hasPlan ? renderPlanDetailRow(r) : '');
+        }
+
+        function renderRow(r) {
+            return renderMainRow(r) + renderAddCohortRow(r);
+        }
+
+        // After new terms are saved: swap in the registration's main row and
+        // plan rows, leaving its open add-to-cohort form (and result) alone.
+        function refreshRegRows(reg) {
+            const tbody = document.getElementById('regsBody');
+            const oldMain = tbody.querySelector(`tr[data-reg-id="${reg.id}"]`);
+            const oldPlan = tbody.querySelector(`tr[data-reg-detail="${reg.id}"]`);
+            const tmp = document.createElement('tbody');
+            tmp.innerHTML = renderMainRow(reg);
+            const newRows = [...tmp.children];
+            oldMain.replaceWith(...newRows);
+            if (oldPlan) oldPlan.remove();
+            const newPlan = tbody.querySelector(`tr[data-reg-detail="${reg.id}"]`);
+            // Show the new schedule right away so the admin can check it.
+            if (newPlan) newPlan.classList.remove('hidden');
         }
 
         const BOOK_TITLES = { phase1: 'Phase 1: Foundations', phase2: 'Phase 2: Data Processing', phase3: 'Phase 3: Big Data & Automation' };
@@ -543,13 +701,100 @@
                 }
             });
 
+            // Saved terms come back as the full updated registration -- keep
+            // the in-memory copy, stats, and that row in sync with it.
+            function applyUpdatedRegistration(updated) {
+                const reg = regs.find((x) => x.id === updated.id);
+                Object.assign(reg, updated);
+                paidKeys = new Set(regs.filter((x) => x.status === 'paid').map(regKey));
+                renderStats(regs);
+                refreshRegRows(reg);
+            }
+
+            const planChecked = (form) => form.overridePlan.checked;
+
+            document.getElementById('regsBody').addEventListener('change', (e) => {
+                const form = e.target.closest('[data-add-cohort-form]');
+                if (!form) return;
+                const reg = regs.find((x) => x.id === form.dataset.regId);
+                if (e.target.name === 'overridePlan') {
+                    const fields = form.querySelector('[data-plan-fields]');
+                    fields.classList.toggle('hidden', !planChecked(form));
+                    fields.disabled = !planChecked(form);
+                    form.querySelector('[data-save-terms-only]').classList.toggle('hidden', !planChecked(form));
+                }
+                if (planChecked(form)) updatePlanPreview(form, reg);
+            });
+
+            document.getElementById('regsBody').addEventListener('input', (e) => {
+                const form = e.target.closest('[data-add-cohort-form]');
+                if (!form || !planChecked(form)) return;
+                const reg = regs.find((x) => x.id === form.dataset.regId);
+                // Changing the balance or the count re-splits the balance into
+                // equal whole-peso months; the admin can still type a monthly
+                // amount afterwards (the last month takes up the difference).
+                if (e.target.name === 'balance' || e.target.name === 'count') {
+                    const balance = Number(form.balance.value || 0);
+                    const count = Number(form.count.value || 0);
+                    form.monthly.value = count > 0 && balance > 0 ? Math.floor(balance / count) : 0;
+                }
+                updatePlanPreview(form, reg);
+            });
+
+            const RESULT_TONES = { muted: 'text-gray-500', ok: 'text-emerald-600', warn: 'text-amber-600', err: 'text-red-600' };
+            function setResult(form, text, tone) {
+                const el = form.querySelector('[data-add-cohort-result]');
+                el.textContent = text;
+                el.className = `text-xs font-bold ${RESULT_TONES[tone]}`;
+            }
+
+            // undefined = not overriding; null = invalid/cancelled (error
+            // already shown); otherwise the plan payload to send.
+            function planForSubmit(form) {
+                if (!planChecked(form)) return undefined;
+                const { error, payload } = readPlan(form);
+                if (error) {
+                    setResult(form, error, 'err');
+                    return null;
+                }
+                const reg = regs.find((x) => x.id === form.dataset.regId);
+                if (reg.installments.some((i) => i.status === 'pending')
+                    && !confirm('Payment links already sent for this plan will stop being credited. Replace the plan anyway?')) {
+                    return null;
+                }
+                return payload;
+            }
+
+            document.getElementById('regsBody').addEventListener('click', async (e) => {
+                const btn = e.target.closest('[data-save-terms-only]');
+                if (!btn) return;
+                const form = btn.closest('[data-add-cohort-form]');
+                const plan = planForSubmit(form);
+                if (!plan) return;
+                btn.disabled = true;
+                setResult(form, 'Saving terms…', 'muted');
+                const { ok, data } = await apiFetch('admin-registration-plan', {
+                    method: 'POST',
+                    body: JSON.stringify({ registrationId: form.dataset.regId, plan })
+                });
+                btn.disabled = false;
+                if (!ok) {
+                    setResult(form, (data && data.error) || 'Could not save the payment terms.', 'err');
+                    return;
+                }
+                applyUpdatedRegistration(data.registration);
+                setResult(form, 'Payment terms saved ✓ (not enrolled, no email sent)', 'ok');
+            });
+
             document.getElementById('regsBody').addEventListener('submit', async (e) => {
                 const form = e.target.closest('[data-add-cohort-form]');
                 if (!form) return;
                 e.preventDefault();
-                const resultEl = form.querySelector('[data-add-cohort-result]');
-                resultEl.textContent = 'Adding…';
-                resultEl.className = 'text-xs font-bold text-gray-500';
+                const plan = planForSubmit(form);
+                if (plan === null) return;
+                const submitBtn = form.querySelector('button[type="submit"]');
+                submitBtn.disabled = true;
+                setResult(form, 'Adding…', 'muted');
                 const reg = regs.find((x) => x.id === form.dataset.regId);
                 const { ok: aOk, data: aData } = await apiFetch('admin-register-attendee', {
                     method: 'POST',
@@ -558,22 +803,23 @@
                         email: reg.email,
                         phone: reg.phone,
                         cohortId: form.cohortId.value,
-                        tier: form.tier.value
+                        tier: form.tier.value,
+                        ...(plan ? { registrationId: reg.id, plan } : {})
                     })
                 });
+                submitBtn.disabled = false;
                 if (!aOk) {
-                    resultEl.textContent = (aData && aData.error) || 'Could not add to cohort.';
-                    resultEl.className = 'text-xs font-bold text-red-600';
+                    setResult(form, (aData && aData.error) || 'Could not add to cohort.', 'err');
                     return;
                 }
+                if (aData.registration) applyUpdatedRegistration(aData.registration);
+                const terms = aData.registration ? ' Payment terms saved.' : '';
                 if (!aData.emailSent) {
-                    resultEl.textContent = aData.tempPassword
-                        ? `Added, but email failed. Temp password: ${aData.tempPassword}`
-                        : 'Added, but the email failed to send.';
-                    resultEl.className = 'text-xs font-bold text-amber-600';
+                    setResult(form, aData.tempPassword
+                        ? `Added, but email failed. Temp password: ${aData.tempPassword}.${terms}`
+                        : `Added, but the email failed to send.${terms}`, 'warn');
                 } else {
-                    resultEl.textContent = 'Added — welcome email sent ✓';
-                    resultEl.className = 'text-xs font-bold text-emerald-600';
+                    setResult(form, `Added — welcome email sent ✓${terms}`, 'ok');
                 }
             });
 

@@ -5,6 +5,7 @@ const { requireRole } = require('./_lib/roles');
 const { generateTempPassword } = require('./_lib/tempPassword');
 const { welcomeEmail, cohortAddedEmail } = require('./_lib/emailTemplates');
 const { sendMail } = require('./_lib/email');
+const { parsePlan, applyPlan } = require('./_lib/registrationPlan');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -32,6 +33,22 @@ exports.handler = async (event) => {
         return { statusCode: 400, body: JSON.stringify({ error: 'Name, a valid email, a cohort, and a pricing tier are required.' }) };
     }
 
+    // Optional: adding a clmits.com registrant with special-discount payment
+    // terms. Validated up front so a bad plan fails before any account is
+    // created or email goes out.
+    const registrationId = body.registrationId ? String(body.registrationId).trim() : null;
+    let plan = null;
+    if (body.plan) {
+        if (!registrationId) {
+            return { statusCode: 400, body: JSON.stringify({ error: 'Payment terms need a registrationId.' }) };
+        }
+        const parsed = parsePlan(body.plan);
+        if (parsed.error) {
+            return { statusCode: 400, body: JSON.stringify({ error: parsed.error }) };
+        }
+        plan = parsed.plan;
+    }
+
     const sql = getDb();
     const portalUrl = process.env.PORTAL_URL || 'https://portal.clmits.com';
 
@@ -43,6 +60,15 @@ exports.handler = async (event) => {
     `;
     if (!cohort) {
         return { statusCode: 404, body: JSON.stringify({ error: 'Cohort not found.' }) };
+    }
+
+    let updatedRegistration = null;
+    if (plan) {
+        const result = await applyPlan(sql, registrationId, plan);
+        if (result.error) {
+            return { statusCode: result.statusCode, body: JSON.stringify({ error: result.error }) };
+        }
+        updatedRegistration = result.registration;
     }
 
     const cohortForEmail = {
@@ -121,7 +147,8 @@ exports.handler = async (event) => {
             isNewAccount: !existingUser,
             emailSent: emailResult.sent,
             emailError: emailResult.sent ? null : emailResult.error,
-            tempPassword: emailResult.tempPassword || null
+            tempPassword: emailResult.tempPassword || null,
+            registration: updatedRegistration
         })
     };
 };

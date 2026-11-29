@@ -78,13 +78,29 @@ const OFFERINGS = {
                 ]
             },
             standard: {
-                label: 'Standard Rate',
+                label: 'Standard Rate — Full Payment',
                 pool: 'standard',
                 deadline: null,
                 opensAfterPoolCloses: 'early_bird',
                 note: 'Paid in full',
                 installments: [
                     { label: 'Full Payment (today)', amountCentavos: 3500000 }
+                ]
+            },
+            // Same ₱35,000 total as paying in full: half down, the other
+            // half over 3 months in whole pesos (the last absorbs the
+            // remainder, like promoInstallments).
+            standard_installment: {
+                label: 'Standard Rate — Installment Plan',
+                pool: 'standard',
+                deadline: null,
+                opensAfterPoolCloses: 'early_bird',
+                note: '+ 3 monthly installments of ₱5,833 (last one ₱5,834)',
+                installments: [
+                    { label: 'Down Payment (today)', amountCentavos: 1750000 },
+                    { label: 'Monthly Installment 1', amountCentavos: 583300 },
+                    { label: 'Monthly Installment 2', amountCentavos: 583300 },
+                    { label: 'Monthly Installment 3', amountCentavos: 583400 }
                 ]
             }
         }

@@ -5,12 +5,24 @@
         "badge": "Live Online Bootcamp · 12 Weeks",
         "title": "Cloud + Data Engineering Track",
         "tagline": "From your first line of code to building real data pipelines in the cloud.",
-        "skills": ["Python", "SQL", "Pandas", "ETL", "BigQuery", "Airflow", "Spark", "Docker"],
+        "skills": [
+            "Python",
+            "SQL",
+            "Pandas",
+            "ETL",
+            "BigQuery",
+            "Airflow",
+            "Spark",
+            "Docker"
+        ],
         "schedule": "Saturdays, 1:00–4:00 PM",
         "starts": "Starts December 5, 2026",
         "price": "₱35,000",
         "priceNote": "or ₱17,500 down + 3 monthly payments",
-        "extras": ["12 portfolio projects on GitHub", "Recorded sessions + Job Hunt portal"],
+        "extras": [
+            "12 portfolio projects on GitHub",
+            "Recorded sessions + Job Hunt portal"
+        ],
         "ogDescription": "12-week live bootcamp, Saturdays 1–4 PM, starts Dec 5. Python, SQL, ETL, BigQuery, Airflow, Spark & Docker — build a GitHub portfolio of 12 projects. ₱35,000 or ₱17,500 down. Limited slots.",
         "caption": "🚀 Want to break into Data Engineering — one of the fastest-growing, highest-paying careers in tech?\n\nOur 12-week LIVE Cloud + Data Engineering Track starts December 5 (Saturdays, 1:00–4:00 PM, online).\n\n✅ Python, SQL, Pandas, ETL, BigQuery, Airflow, Spark & Docker\n✅ 12 hands-on projects for your GitHub portfolio\n✅ Recorded sessions you can rewatch anytime\n✅ ₱35,000 — or ₱17,500 down + 3 monthly payments\n\nSlots are limited. See the full curriculum and reserve yours 👇\n"
     },
@@ -20,13 +32,73 @@
         "badge": "Live Online Bootcamp",
         "title": "GCP Associate Cloud Engineer Bootcamp",
         "tagline": "Learn Google Cloud from someone who's worked real GCP support cases — not just slides.",
-        "skills": ["Compute Engine", "Cloud Storage", "IAM", "Cloud SQL", "VPC & Networking", "Monitoring"],
+        "skills": [
+            "Compute Engine",
+            "Cloud Storage",
+            "IAM",
+            "Cloud SQL",
+            "VPC & Networking",
+            "Monitoring"
+        ],
         "schedule": "Saturdays, 1:00–4:00 PM",
         "starts": "Starts December 5, 2026",
         "price": "₱35,000",
         "priceNote": "Certification-focused · exam-ready by the end",
-        "extras": ["Hands-on labs every session", "Recorded sessions, lifetime access"],
+        "extras": [
+            "Hands-on labs every session",
+            "Recorded sessions, lifetime access"
+        ],
         "ogDescription": "Live GCP bootcamp, Saturdays 1–4 PM, starts Dec 5. Compute Engine, Storage, IAM, Cloud SQL & networking — hands-on labs, exam-ready for the Associate Cloud Engineer certification. Limited slots.",
         "caption": "☁️ Aiming for the Google Cloud Associate Cloud Engineer certification?\n\nOur LIVE GCP bootcamp starts December 5 (Saturdays, 1:00–4:00 PM, online), taught by someone who's handled real GCP support cases.\n\n✅ Compute Engine, Cloud Storage, IAM, Cloud SQL & networking\n✅ Hands-on labs every session\n✅ Recorded sessions with lifetime access\n✅ Exam-ready by the end\n\nSlots are limited. See the curriculum and reserve yours 👇\n"
+    },
+    "python-automation": {
+        "page": "python-automation",
+        "accent": "#fbbf24",
+        "badge": "Live Online Bootcamp",
+        "title": "Python Automation for IT & Ops",
+        "tagline": "Stop doing repetitive work by hand. Script it.",
+        "skills": [
+            "Python",
+            "File Automation",
+            "CSV & JSON",
+            "APIs",
+            "Task Scheduling",
+            "Logging"
+        ],
+        "schedule": "Saturdays, 1:00–4:00 PM",
+        "starts": "Next batch now forming",
+        "price": "₱25,000",
+        "priceNote": "Built for IT admins, engineers & ops teams",
+        "extras": [
+            "Real automation scripts you can use at work",
+            "Recorded sessions, lifetime access"
+        ],
+        "ogDescription": "Live Python Automation bootcamp for IT & ops, Saturdays 1–4 PM. Automate files, CSVs, APIs, and scheduled tasks — real scripts you can use at work. Next batch now forming. Limited slots.",
+        "caption": "🐍 Still doing the same IT task by hand every day? Script it.\n\nOur LIVE Python Automation for IT & Ops bootcamp (Saturdays, 1:00–4:00 PM, online) is built for IT admins, engineers and ops teams.\n\n✅ Automate files, CSVs and reports\n✅ Work with APIs and JSON\n✅ Schedule scripts with cron / Task Scheduler\n✅ Error handling & logging — then a capstone script that emails you results\n✅ Recorded sessions with lifetime access\n\nNext batch now forming — slots are limited. See the curriculum and reserve yours 👇\n"
+    },
+    "sql-foundations": {
+        "page": "sql-foundations",
+        "accent": "#2dd4bf",
+        "badge": "Live Online Bootcamp · Beginner",
+        "title": "SQL Foundations",
+        "tagline": "Your first step into data — no experience needed.",
+        "skills": [
+            "SELECT & WHERE",
+            "JOINs",
+            "GROUP BY",
+            "Aggregates",
+            "Subqueries",
+            "Keys & Normalization"
+        ],
+        "schedule": "Saturdays, 1:00–4:00 PM",
+        "starts": "Next batch now forming",
+        "price": "₱8,000",
+        "priceNote": "Taught by a working Cloud & Data Engineer",
+        "extras": [
+            "Query real databases with confidence",
+            "Recorded sessions, watch anytime"
+        ],
+        "ogDescription": "Beginner-friendly live SQL bootcamp, Saturdays 1–4 PM. SELECT, JOINs, GROUP BY, subqueries and database design — no experience needed. ₱8,000. Next batch now forming.",
+        "caption": "📊 Want to get into data but don't know where to start? Start with SQL.\n\nOur LIVE SQL Foundations bootcamp (Saturdays, 1:00–4:00 PM, online) is made for complete beginners — no experience needed.\n\n✅ SELECT, WHERE, ORDER BY\n✅ JOINs, GROUP BY & aggregates\n✅ Subqueries, keys & normalization\n✅ Taught by a working Cloud & Data Engineer\n✅ ₱8,000 — recorded so you can rewatch anytime\n\nNext batch now forming — slots are limited. Reserve yours 👇\n"
     }
 }

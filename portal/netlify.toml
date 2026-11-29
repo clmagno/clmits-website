@@ -9,3 +9,7 @@
   from = "/api/*"
   to = "/.netlify/functions/:splat"
   status = 200
+
+# Job Hunt importer: daily at 22:00 UTC = 6:00 AM Manila (jobs-ingest.js).
+[functions."jobs-ingest"]
+  schedule = "0 22 * * *"

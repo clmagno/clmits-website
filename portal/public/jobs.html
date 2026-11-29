@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-QBSRH8GYGQ"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-QBSRH8GYGQ');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Job Hunt | CL Magno I.T. Solutions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { ink: '#050505', graphite: '#171717', paper: '#f7f7f7', line: '#dddddd', signal: '#0f8ec2' } } }
+        }
+    </script>
+    <style>
+        body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen bg-paper text-ink antialiased">
+    <nav class="border-b border-line bg-white">
+        <div class="mx-auto flex h-16 max-w-5xl items-center justify-between px-5">
+            <a href="https://clmits.com" class="text-sm font-black tracking-tight">CL Magno I.T. Solutions</a>
+            <div class="flex items-center gap-4">
+                <a href="dashboard.html?stay=1" class="text-sm font-bold hover:text-signal">Your Courses</a>
+                <a href="jobs.html" class="text-sm font-bold text-signal">Job Hunt</a>
+                <a href="account.html" class="text-sm font-bold hover:text-signal">Account</a>
+                <button id="logoutBtn" class="rounded-lg border border-line px-4 py-2 text-sm font-bold hover:bg-gray-50">Sign Out</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="mx-auto max-w-5xl px-5 py-12">
+        <h1 class="text-3xl font-black tracking-tight">Job Hunt</h1>
+        <p class="mt-2 text-sm text-gray-600">Data, cloud, and automation roles, matched to the skills you've proven in your graded projects.</p>
+
+        <section class="mt-6 rounded-xl border border-ink bg-ink p-6 text-white">
+            <p class="text-xs font-bold uppercase tracking-wide text-white/50">Your skill profile</p>
+            <div class="mt-3">
+                <p class="text-xs font-bold text-white/70">Verified <span class="font-normal text-white/40">&mdash; from projects graded 70% or higher</span></p>
+                <div id="verifiedSkills" class="mt-2 flex flex-wrap gap-1.5"></div>
+            </div>
+            <div id="learningWrap" class="mt-4 hidden">
+                <p class="text-xs font-bold text-white/70">Coming up in your track</p>
+                <div id="learningSkills" class="mt-2 flex flex-wrap gap-1.5"></div>
+            </div>
+        </section>
+
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+            <input id="search" type="search" placeholder="Search title, company, or skill..." class="w-full max-w-sm rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink">
+            <select id="sort" class="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink">
+                <option value="after">Best match after the track</option>
+                <option value="now">Best match right now</option>
+                <option value="new">Newest</option>
+            </select>
+            <label class="flex items-center gap-2 text-sm font-bold text-gray-600">
+                <input id="phOnly" type="checkbox" class="h-4 w-4"> Open to applicants in the Philippines
+            </label>
+            <span id="count" class="ml-auto text-xs font-bold text-gray-500"></span>
+        </div>
+
+        <div id="loading" class="py-16 text-center text-sm font-bold text-gray-500">Loading jobs...</div>
+        <div id="jobList" class="mt-5 space-y-3"></div>
+        <p id="empty" class="hidden py-12 text-center text-sm text-gray-500">No jobs match your filters.</p>
+
+        <p class="mt-10 text-center text-xs text-gray-400">
+            Listings from <a href="https://jobicy.com" target="_blank" rel="noopener" class="underline">Jobicy</a> and
+            <a href="https://remotive.com" target="_blank" rel="noopener" class="underline">Remotive</a>, refreshed daily, plus roles picked by CL Magno I.T. Solutions.
+            Always apply on the original posting.
+        </p>
+    </main>
+
+    <script src="js/portal.js"></script>
+    <script>
+        function escapeHtml(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function ago(iso) {
+            if (!iso) return '';
+            const days = Math.floor((Date.now() - new Date(iso)) / 86400000);
+            return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 30 ? `${days} days ago` : new Date(iso).toLocaleDateString();
+        }
+        const SOURCE_LABEL = { jobicy: 'Jobicy', remotive: 'Remotive', manual: 'CL Magno I.T. Solutions' };
+
+        let profile = { verified: [], learning: [] };
+        let jobs = [];
+
+        function chip(text, cls) {
+            return `<span class="rounded-md px-2 py-0.5 text-[11px] font-bold ${cls}">${escapeHtml(text)}</span>`;
+        }
+
+        function matchBar(label, pct, color) {
+            return `
+                <div class="w-32">
+                    <div class="flex justify-between text-[10px] font-bold uppercase tracking-wide text-gray-500"><span>${label}</span><span>${pct}%</span></div>
+                    <div class="mt-0.5 h-1.5 rounded-full bg-gray-100"><div class="h-1.5 rounded-full ${color}" style="width:${pct}%"></div></div>
+                </div>`;
+        }
+
+        function jobCard(j) {
+            const verified = new Set(profile.verified);
+            const learning = new Set(profile.learning);
+            const skills = [...j.skills].sort((a, b) => (verified.has(b) - verified.has(a)) || (learning.has(b) - learning.has(a)));
+            const skillChips = skills.map((s) => verified.has(s) ? chip('✓ ' + s, 'bg-emerald-100 text-emerald-700')
+                : learning.has(s) ? chip(s, 'bg-signal/10 text-signal') : chip(s, 'bg-gray-100 text-gray-500')).join(' ');
+            const meta = [j.company, j.location, j.job_type, j.level && j.level !== 'Any' ? j.level : null, j.salary].filter(Boolean).map(escapeHtml).join(' &middot; ');
+            return `
+                <article class="rounded-xl border ${j.featured ? 'border-ink' : 'border-line'} bg-white p-5">
+                    <div class="flex flex-wrap items-start justify-between gap-4">
+                        <div class="min-w-0 flex-1">
+                            ${j.featured ? '<span class="mb-1 inline-block rounded bg-ink px-2 py-0.5 text-[10px] font-black uppercase text-white">Recommended by CLMITS</span>' : ''}
+                            ${j.ph_friendly ? '<span class="mb-1 inline-block rounded bg-amber-100 px-2 py-0.5 text-[10px] font-black uppercase text-amber-700">Open to PH</span>' : ''}
+                            <h2 class="text-lg font-black leading-snug">${escapeHtml(j.title)}</h2>
+                            <p class="mt-0.5 text-xs text-gray-500">${meta}</p>
+                        </div>
+                        <div class="flex shrink-0 gap-4">
+                            ${matchBar('Now', j.match.now, 'bg-emerald-500')}
+                            ${profile.learning.length ? matchBar('After track', j.match.after, 'bg-signal') : ''}
+                        </div>
+                    </div>
+                    ${skillChips ? `<div class="mt-3 flex flex-wrap gap-1.5">${skillChips}</div>` : ''}
+                    ${j.description ? `
+                        <details class="mt-3 text-sm text-gray-600">
+                            <summary class="cursor-pointer text-xs font-bold text-gray-500 hover:text-ink">Show description</summary>
+                            <p class="mt-2 whitespace-pre-line">${escapeHtml(j.description)}${j.description.length >= 1500 ? '…' : ''}</p>
+                        </details>` : ''}
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-[11px] text-gray-400">${j.source === 'manual' ? 'Added by' : 'via'} ${SOURCE_LABEL[j.source] || escapeHtml(j.source)} &middot; posted ${ago(j.posted_at)}</span>
+                        <a href="${escapeHtml(j.url)}" target="_blank" rel="noopener" class="rounded-lg bg-ink px-4 py-2 text-xs font-black text-white hover:brightness-110">View &amp; Apply${j.source !== 'manual' ? ' on ' + SOURCE_LABEL[j.source] : ''} &rarr;</a>
+                    </div>
+                </article>`;
+        }
+
+        function render() {
+            const q = document.getElementById('search').value.trim().toLowerCase();
+            const phOnly = document.getElementById('phOnly').checked;
+            const sort = document.getElementById('sort').value;
+            let list = jobs.filter((j) => (!phOnly || j.ph_friendly) &&
+                (!q || `${j.title} ${j.company || ''} ${j.skills.join(' ')}`.toLowerCase().includes(q)));
+            const byDate = (a, b) => new Date(b.posted_at || 0) - new Date(a.posted_at || 0);
+            list = [...list].sort((a, b) => (b.featured - a.featured)
+                || (sort === 'new' ? byDate(a, b) : (b.match[sort] - a.match[sort]) || byDate(a, b)));
+            document.getElementById('jobList').innerHTML = list.map(jobCard).join('');
+            document.getElementById('empty').classList.toggle('hidden', list.length > 0);
+            document.getElementById('count').textContent = `${list.length} job${list.length === 1 ? '' : 's'}`;
+        }
+
+        (async () => {
+            const session = await requireAuth();
+            if (!session) return;
+            document.getElementById('logoutBtn').addEventListener('click', logout);
+
+            const { ok, data } = await apiFetch('jobs');
+            document.getElementById('loading').classList.add('hidden');
+            if (!ok) {
+                document.getElementById('empty').textContent = (data && data.error) || 'Could not load jobs.';
+                document.getElementById('empty').classList.remove('hidden');
+                return;
+            }
+            profile = data.profile;
+            jobs = data.jobs;
+
+            document.getElementById('verifiedSkills').innerHTML = profile.verified.length
+                ? profile.verified.map((s) => chip('✓ ' + s, 'bg-emerald-400 text-ink')).join(' ')
+                : '<span class="text-sm text-white/60">None yet &mdash; each project you pass adds its skills here.</span>';
+            if (profile.learning.length) {
+                document.getElementById('learningSkills').innerHTML = profile.learning.map((s) => chip(s, 'bg-white/10 text-white/80')).join(' ');
+                document.getElementById('learningWrap').classList.remove('hidden');
+            } else {
+                // No bootcamp track -> "after track" means nothing; sort by what they have.
+                document.querySelector('#sort option[value="after"]').remove();
+            }
+
+            ['search', 'sort', 'phOnly'].forEach((id) => document.getElementById(id).addEventListener('input', render));
+            render();
+        })();
+    </script>
+</body>
+</html>

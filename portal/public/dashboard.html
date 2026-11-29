@@ -74,6 +74,13 @@
                         </div>
                     </div>
 
+                    <div id="materialsSection" class="hidden rounded-xl border border-line bg-white p-6">
+                        <h3 class="text-lg font-black">Class Materials</h3>
+                        <p class="mt-1 text-xs text-gray-500">Session recordings, slides, and sample code for each week.</p>
+                        <div id="materialsGeneral" class="mt-4 hidden"></div>
+                        <div id="materialsWeeks" class="mt-4 space-y-2"></div>
+                    </div>
+
                     <div id="activitiesSection" class="hidden rounded-xl border border-line bg-white p-6">
                         <div class="flex flex-wrap items-end justify-between gap-3">
                             <div>
@@ -128,8 +135,71 @@
             return scheduleType === 'weekend' ? 'Saturdays, 1:00–4:00 PM' : 'Tue/Wed/Fri, 7:00 PM';
         }
 
-        // ---- Activities & Grades (submissions.js) ----
         function escapeAttr(s) { return escapeHtml(s).replace(/"/g, '&quot;'); }
+
+        // ---- Class Materials (materials.js) ----
+        const MATERIAL_ICONS = { recording: '▶', slides: '▤', code: '</>', link: '↗' };
+
+        // Recordings are embedded only when the server returned an embed_url
+        // (YouTube or Google Drive); the iframe loads on click.
+        function materialItem(m) {
+            if (m.kind === 'recording' && m.embed_url) {
+                return `
+                    <div class="rounded-lg border border-line">
+                        <button type="button" data-play="${escapeAttr(m.embed_url)}" class="flex w-full items-center gap-3 rounded-lg bg-ink px-4 py-3 text-left text-sm font-black text-white hover:brightness-125">
+                            <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-ink">▶</span>
+                            <span>${escapeHtml(m.title)}</span>
+                            <span class="ml-auto text-xs font-bold text-white/50">Play recording</span>
+                        </button>
+                    </div>`;
+            }
+            return `
+                <a href="${escapeAttr(m.url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-bold hover:border-ink">
+                    <span class="font-mono text-xs text-gray-400">${MATERIAL_ICONS[m.kind]}</span>${escapeHtml(m.title)}
+                </a>`;
+        }
+
+        function materialGroup(items) {
+            const videos = items.filter((m) => m.kind === 'recording' && m.embed_url);
+            const links = items.filter((m) => !(m.kind === 'recording' && m.embed_url));
+            return `
+                ${videos.length ? `<div class="space-y-2">${videos.map(materialItem).join('')}</div>` : ''}
+                ${links.length ? `<div class="${videos.length ? 'mt-3 ' : ''}flex flex-wrap gap-2">${links.map(materialItem).join('')}</div>` : ''}`;
+        }
+
+        async function loadMaterials() {
+            const { ok, data } = await apiFetch('materials');
+            if (!ok || (!data.weeks.length && !data.general.length)) return;
+
+            if (data.general.length) {
+                const g = document.getElementById('materialsGeneral');
+                g.innerHTML = `<p class="mb-2 text-[11px] font-black uppercase tracking-wide text-gray-500">General resources</p>${materialGroup(data.general)}`;
+                g.classList.remove('hidden');
+            }
+            // Newest week first and open; earlier weeks collapsed below it.
+            const weeks = [...data.weeks].reverse();
+            document.getElementById('materialsWeeks').innerHTML = weeks.map((w, i) => `
+                <details class="group rounded-lg border border-line" ${i === 0 ? 'open' : ''}>
+                    <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-black">
+                        <span>Week ${w.week}${w.class_date ? ` <span class="font-bold text-gray-400">&middot; ${fmtDateYMD(w.class_date)}</span>` : ''}</span>
+                        <span class="text-xs text-gray-400 group-open:rotate-180">▾</span>
+                    </summary>
+                    <div class="border-t border-line p-4">${materialGroup(w.items)}</div>
+                </details>`).join('');
+
+            const section = document.getElementById('materialsSection');
+            section.classList.remove('hidden');
+            section.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-play]');
+                if (!btn) return;
+                const frame = document.createElement('div');
+                frame.className = 'aspect-video w-full overflow-hidden rounded-lg bg-black';
+                frame.innerHTML = `<iframe src="${escapeAttr(btn.dataset.play)}" class="h-full w-full" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+                btn.replaceWith(frame);
+            });
+        }
+
+        // ---- Activities & Grades (submissions.js) ----
 
         function submissionBadge(sub, activity) {
             if (!sub) {
@@ -244,6 +314,7 @@
                 lp.classList.remove('hidden');
             }
 
+            loadMaterials();
             loadActivities();
 
             async function loadComments() {

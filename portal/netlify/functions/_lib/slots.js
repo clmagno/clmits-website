@@ -1,8 +1,10 @@
 const { getOffering } = require('./bootcampPricing');
 
-// How long an unpaid checkout holds a slot. Long enough to finish paying via
-// GCash, short enough that abandoned checkouts don't block a live promo.
-const PENDING_HOLD_MINUTES = 15;
+// How long an unpaid reservation holds a slot. Payment is a manual GCash
+// transfer or cash (manualPayment.js), confirmed by an admin, so this gives
+// the registrant a day to pay before the slot goes back on sale. It also
+// means an abandoned reservation blocks a slot for up to a day.
+const PENDING_HOLD_MINUTES = 24 * 60;
 
 // Slots left per pool in an offering's next upcoming cohort (offering slug ==
 // course slug). Counts both attendees already placed in the cohort AND paid

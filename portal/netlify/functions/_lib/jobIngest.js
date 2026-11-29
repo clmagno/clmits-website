@@ -21,6 +21,14 @@ function htmlToText(html) {
         .replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
 }
 
+// Titles/company names sometimes arrive HTML-encoded ("hims &#038; hers").
+function decodeEntities(str) {
+    return String(str || '')
+        .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+        .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
+        .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+}
+
 async function getJson(url) {
     const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -33,8 +41,8 @@ function toRow(source, j) {
     return {
         source,
         external_id: String(j.id),
-        title: j.title.slice(0, 300),
-        company: (j.company || '').trim().slice(0, 200) || null,
+        title: decodeEntities(j.title).slice(0, 300),
+        company: decodeEntities(j.company).trim().slice(0, 200) || null,
         location: (j.location || '').trim().slice(0, 300) || null,
         job_type: j.jobType || null,
         level: j.level || null,

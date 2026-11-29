@@ -1,5 +1,6 @@
 const { getDb } = require('./_lib/db');
 const { PROGRAMS, programsForJob } = require('./_lib/programSkills');
+const { autoRecommended } = require('./_lib/jobPicks');
 
 // Public job board for clmits.com/jobs.html (and the homepage teaser):
 // current postings that use skills our bootcamps teach, each with the
@@ -29,6 +30,7 @@ exports.handler = async (event) => {
         limit 300
     `;
 
+    const auto = autoRecommended(rows);
     const jobs = rows
         .map((j) => ({
             id: j.id,
@@ -43,11 +45,12 @@ exports.handler = async (event) => {
             excerpt: j.description ? j.description.replace(/\s+/g, ' ').slice(0, 260) : null,
             skills: j.skills,
             phFriendly: j.ph_friendly,
-            featured: j.featured,
+            featured: j.featured || auto.has(j.id),
             postedAt: j.posted_at,
             learnIn: programsForJob(j.skills)
         }))
-        .filter((j) => j.learnIn.length);
+        .filter((j) => j.learnIn.length)
+        .sort((a, b) => b.featured - a.featured);
 
     return {
         statusCode: 200,

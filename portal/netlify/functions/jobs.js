@@ -1,6 +1,7 @@
 const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { studentSkills, matchJob } = require('./_lib/studentSkills');
+const { autoRecommended } = require('./_lib/jobPicks');
 
 // Job Hunt for any signed-in user (jobs.html). Each posting is scored
 // against the user's own skill profile: what they've proven in graded work
@@ -26,7 +27,8 @@ exports.handler = async (event) => {
         limit 300
     `;
 
-    const jobs = rows.map((j) => ({ ...j, match: matchJob(j.skills, profile) }));
+    const auto = autoRecommended(rows);
+    const jobs = rows.map((j) => ({ ...j, featured: j.featured || auto.has(j.id), match: matchJob(j.skills, profile) }));
 
     return {
         statusCode: 200,

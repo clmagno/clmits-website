@@ -4,6 +4,7 @@ const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
 const { ingestJobs } = require('./_lib/jobIngest');
 const { extractSkills, SKILLS, PH_FRIENDLY } = require('./_lib/jobSkills');
+const { autoRecommended } = require('./_lib/jobPicks');
 
 // Admin-only Job Hunt management (admin/jobs.html).
 //   GET                                   -> { jobs, lastRefreshed, skills }
@@ -31,7 +32,8 @@ exports.handler = async (event) => {
             limit 500
         `;
         const [{ last }] = await sql`select max(fetched_at) as last from jobs where source <> 'manual'`;
-        return json(200, { jobs, lastRefreshed: last, skills: SKILLS });
+        const auto = autoRecommended(jobs.filter((j) => !j.hidden && (j.active || j.source === 'manual')));
+        return json(200, { jobs: jobs.map((j) => ({ ...j, auto_featured: auto.has(j.id) })), lastRefreshed: last, skills: SKILLS });
     }
 
     if (event.httpMethod === 'DELETE') {

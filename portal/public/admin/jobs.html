@@ -82,7 +82,7 @@
             <div class="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <h1 class="text-3xl font-black tracking-tight">Job Hunt</h1>
-                    <p class="mt-2 text-sm text-gray-600">Data, cloud, and automation jobs imported daily (6 AM) from Jobicy and Remotive, plus roles you add yourself. Students see them on their <a href="../jobs.html" class="font-bold text-signal hover:underline">Job Hunt page</a>, matched to their graded skills.</p>
+                    <p class="mt-2 text-sm text-gray-600">Data, cloud, and automation jobs imported daily (6 AM) from Jobicy and Remotive, plus roles you add yourself. Students see them on their <a href="../jobs.html" class="font-bold text-signal hover:underline">Job Hunt page</a>, matched to their graded skills. Every day the top 6 (open to PH, strongest fit with our bootcamps, newest) are recommended automatically &mdash; pin your own picks with Recommend, or Hide any you don't want.</p>
                 </div>
                 <div class="text-right">
                     <button type="button" id="refreshBtn" class="rounded-lg bg-ink px-4 py-2 text-sm font-black text-white hover:brightness-110 disabled:opacity-60">Refresh now</button>
@@ -137,7 +137,8 @@
 
         function row(j) {
             const status = [
-                j.featured ? '<span class="rounded bg-ink px-1.5 py-0.5 text-[10px] font-black text-white">RECOMMENDED</span>' : '',
+                j.featured ? '<span class="rounded bg-ink px-1.5 py-0.5 text-[10px] font-black text-white">PINNED BY YOU</span>' : '',
+                j.auto_featured ? '<span class="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-black text-violet-700">AUTO-RECOMMENDED TODAY</span>' : '',
                 j.hidden ? '<span class="rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-black text-gray-600">HIDDEN</span>' : '',
                 !j.active && j.source !== 'manual' ? '<span class="rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-black text-gray-600">EXPIRED</span>' : '',
                 j.ph_friendly ? '<span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-700">OPEN TO PH</span>' : ''

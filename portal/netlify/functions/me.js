@@ -59,6 +59,25 @@ exports.handler = async (event) => {
         limit 1
     `;
 
+    // Reviewing the program is required from the final week's class onward
+    // (cohort start + 7*(weeks-1) days, Manila calendar). Until the student
+    // submits one, the dashboard blocks with a prompt (review-submit.js).
+    let review = null;
+    if (cohortRow) {
+        const startYMD = toDateString(cohortRow.start_date);
+        const [y, m, d] = startYMD.split('-').map(Number);
+        const dueDate = new Date(Date.UTC(y, m - 1, d + 7 * (cohortRow.duration_weeks - 1))).toISOString().slice(0, 10);
+        const todayManila = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+        const [submitted] = await sql`
+            select status from reviews where user_id = ${sessionUser.id} and cohort_id = ${cohortRow.id}
+        `;
+        review = {
+            dueDate,
+            submitted: Boolean(submitted),
+            required: !submitted && todayManila >= dueDate
+        };
+    }
+
     const cohort = cohortRow ? {
         name: cohortRow.name,
         courseTitle: cohortRow.course_title,
@@ -68,7 +87,8 @@ exports.handler = async (event) => {
         durationWeeks: cohortRow.duration_weeks,
         meetLink: cohortRow.meet_link,
         driveFolderUrl: cohortRow.drive_folder_url,
-        lessonPlan: cohortRow.lesson_plan
+        lessonPlan: cohortRow.lesson_plan,
+        review
     } : null;
 
     return {

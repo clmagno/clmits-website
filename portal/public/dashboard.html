@@ -108,7 +108,8 @@
                     <div class="mt-6 border-t border-line pt-5">
                         <h3 class="font-black">Review the program</h3>
                         <p class="mt-1 text-xs text-gray-500">Rate your batch and leave suggestions &mdash; your review can be featured on clmits.com.</p>
-                        <a href="review.html" class="mt-3 block rounded-lg border border-ink px-4 py-2 text-center text-xs font-black hover:bg-ink hover:text-white">Write a Review &rarr;</a>
+                        <p id="reviewStatus" class="mt-2 text-xs font-bold"></p>
+                        <a id="reviewCardBtn" href="review.html" class="mt-3 block rounded-lg border border-ink px-4 py-2 text-center text-xs font-black hover:bg-ink hover:text-white">Write a Review &rarr;</a>
                     </div>
                 </aside>
             </div>
@@ -127,6 +128,22 @@
             <div id="offeringsList" class="mt-6 grid gap-4 sm:grid-cols-2"></div>
         </div>
     </main>
+
+    <!-- Required program review: shown from the final week's class until the
+         student submits one (me.js -> cohort.review.required). Not dismissible. -->
+    <div id="reviewGate" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+        <div class="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-xl">
+            <p class="text-4xl">🎓</p>
+            <h2 class="mt-3 text-2xl font-black tracking-tight">You've reached the end of the program!</h2>
+            <p id="reviewGateText" class="mt-3 text-sm leading-6 text-gray-600"></p>
+            <a href="review.html" class="mt-6 block rounded-lg bg-ink px-5 py-3 text-sm font-black text-white hover:brightness-110">Write My Review &rarr;</a>
+            <p class="mt-4 text-xs text-gray-400">It takes about a minute. Your dashboard unlocks as soon as you submit.</p>
+            <div class="mt-4 flex justify-center gap-4 text-xs font-bold text-gray-500">
+                <a href="account.html" class="hover:text-ink">Account</a>
+                <button type="button" onclick="logout()" class="hover:text-ink">Sign Out</button>
+            </div>
+        </div>
+    </div>
 
     <script src="js/portal.js"></script>
     <script>
@@ -297,6 +314,27 @@
             });
         }
 
+        function renderReviewRequirement(cohort) {
+            const r = cohort.review;
+            if (!r) return;
+            const status = document.getElementById('reviewStatus');
+            if (r.submitted) {
+                status.textContent = 'Reviewed ✓ — thank you!';
+                status.className = 'mt-2 text-xs font-bold text-emerald-600';
+                document.getElementById('reviewCardBtn').classList.add('hidden');
+                return;
+            }
+            status.textContent = r.required ? 'Required now' : `Required after your final class (${fmtDateYMD(r.dueDate)})`;
+            status.className = `mt-2 text-xs font-bold ${r.required ? 'text-red-600' : 'text-amber-600'}`;
+            if (r.required) {
+                document.getElementById('reviewGateText').textContent =
+                    `Before you continue, please review ${cohort.courseTitle} (${cohort.name}). Tell us what worked and what we can improve — your feedback shapes the next batch.`;
+                const gate = document.getElementById('reviewGate');
+                gate.classList.remove('hidden');
+                gate.classList.add('flex');
+            }
+        }
+
         function renderCohortSection(cohort) {
             if (!cohort) return;
             document.getElementById('cohortSection').classList.remove('hidden');
@@ -321,6 +359,7 @@
                 lp.classList.remove('hidden');
             }
 
+            renderReviewRequirement(cohort);
             loadMaterials();
             loadActivities();
 

@@ -109,7 +109,7 @@
             <p class="text-4xl">🙏</p>
             <h2 class="mt-3 text-2xl font-black">Thank you!</h2>
             <p class="mt-2 text-sm text-gray-600">Your review was received. Once approved, it will appear on our website.</p>
-            <a href="https://clmits.com/#testimonials" class="mt-6 inline-block rounded-lg bg-ink px-5 py-2.5 text-sm font-black text-white">Visit clmits.com &rarr;</a>
+            <a id="thanksLink" href="https://clmits.com/#testimonials" class="mt-6 inline-block rounded-lg bg-ink px-5 py-2.5 text-sm font-black text-white">Visit clmits.com &rarr;</a>
         </div>
     </main>
 
@@ -177,6 +177,10 @@
                 form.batch.value = data.prefill.batch;
                 form.program.disabled = true;
                 form.batch.disabled = true;
+                // Enrolled students go back to their (now unlocked) dashboard.
+                const thanksLink = document.getElementById('thanksLink');
+                thanksLink.href = 'dashboard.html?stay=1';
+                thanksLink.innerHTML = 'Back to your dashboard &rarr;';
                 const note = document.getElementById('verifiedNote');
                 note.textContent = `Reviewing as an enrolled student: ${data.prefill.program} — ${data.prefill.batch}. Your review will show a "Verified student" badge.`;
                 note.classList.remove('hidden');

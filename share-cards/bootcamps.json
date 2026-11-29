@@ -1,0 +1,32 @@
+{
+    "cloud-de-bundle": {
+        "page": "cloud-data-engineering",
+        "accent": "#a78bfa",
+        "badge": "Live Online Bootcamp · 12 Weeks",
+        "title": "Cloud + Data Engineering Track",
+        "tagline": "From your first line of code to building real data pipelines in the cloud.",
+        "skills": ["Python", "SQL", "Pandas", "ETL", "BigQuery", "Airflow", "Spark", "Docker"],
+        "schedule": "Saturdays, 1:00–4:00 PM",
+        "starts": "Starts December 5, 2026",
+        "price": "₱35,000",
+        "priceNote": "or ₱17,500 down + 3 monthly payments",
+        "extras": ["12 portfolio projects on GitHub", "Recorded sessions + Job Hunt portal"],
+        "ogDescription": "12-week live bootcamp, Saturdays 1–4 PM, starts Dec 5. Python, SQL, ETL, BigQuery, Airflow, Spark & Docker — build a GitHub portfolio of 12 projects. ₱35,000 or ₱17,500 down. Limited slots.",
+        "caption": "🚀 Want to break into Data Engineering — one of the fastest-growing, highest-paying careers in tech?\n\nOur 12-week LIVE Cloud + Data Engineering Track starts December 5 (Saturdays, 1:00–4:00 PM, online).\n\n✅ Python, SQL, Pandas, ETL, BigQuery, Airflow, Spark & Docker\n✅ 12 hands-on projects for your GitHub portfolio\n✅ Recorded sessions you can rewatch anytime\n✅ ₱35,000 — or ₱17,500 down + 3 monthly payments\n\nSlots are limited. See the full curriculum and reserve yours 👇\n"
+    },
+    "gcp-bootcamp": {
+        "page": "gcp-cloud-engineer",
+        "accent": "#60a5fa",
+        "badge": "Live Online Bootcamp",
+        "title": "GCP Associate Cloud Engineer Bootcamp",
+        "tagline": "Learn Google Cloud from someone who's worked real GCP support cases — not just slides.",
+        "skills": ["Compute Engine", "Cloud Storage", "IAM", "Cloud SQL", "VPC & Networking", "Monitoring"],
+        "schedule": "Saturdays, 1:00–4:00 PM",
+        "starts": "Starts December 5, 2026",
+        "price": "₱35,000",
+        "priceNote": "Certification-focused · exam-ready by the end",
+        "extras": ["Hands-on labs every session", "Recorded sessions, lifetime access"],
+        "ogDescription": "Live GCP bootcamp, Saturdays 1–4 PM, starts Dec 5. Compute Engine, Storage, IAM, Cloud SQL & networking — hands-on labs, exam-ready for the Associate Cloud Engineer certification. Limited slots.",
+        "caption": "☁️ Aiming for the Google Cloud Associate Cloud Engineer certification?\n\nOur LIVE GCP bootcamp starts December 5 (Saturdays, 1:00–4:00 PM, online), taught by someone who's handled real GCP support cases.\n\n✅ Compute Engine, Cloud Storage, IAM, Cloud SQL & networking\n✅ Hands-on labs every session\n✅ Recorded sessions with lifetime access\n✅ Exam-ready by the end\n\nSlots are limited. See the curriculum and reserve yours 👇\n"
+    }
+}

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!-- Share-image template. Not a page on the site: render.js fills in
+     window.CARD and screenshots it with headless Chrome into img/share/. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: #050505; }
+    body {
+        font-family: "Segoe UI", Arial, sans-serif; color: #fff;
+        width: var(--w); height: var(--h); overflow: hidden; position: relative;
+        background: radial-gradient(circle at 85% 10%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 55%), #050505;
+    }
+    .wrap { position: absolute; inset: 0; padding: var(--pad); display: flex; flex-direction: column; }
+    .top { display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: .55em; font-size: var(--body); font-weight: 900; }
+    .logo { height: var(--logo); }
+    .badge {
+        font-size: var(--small); font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+        color: var(--accent); border: 2px solid var(--accent); border-radius: 999px; padding: .35em 1em;
+    }
+    h1 { font-weight: 900; font-size: var(--title); line-height: 1.05; margin-top: var(--gap); letter-spacing: -.01em; }
+    .tagline { font-size: var(--body); color: rgba(255,255,255,.72); margin-top: calc(var(--gap) * .45); max-width: 92%; line-height: 1.3; }
+    .skills { display: flex; flex-wrap: wrap; gap: .45em; margin-top: var(--gap); font-size: var(--small); }
+    .skills span { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 8px; padding: .35em .8em; font-weight: 700; }
+    .extras { margin-top: calc(var(--gap) * .7); font-size: var(--small); color: rgba(255,255,255,.8); display: flex; flex-wrap: wrap; gap: .3em 1.4em; }
+    .extras span::before { content: "✓ "; color: var(--accent); font-weight: 900; }
+    .bottom { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 1em; }
+    .when .k { font-size: var(--small); text-transform: uppercase; letter-spacing: .08em; color: rgba(255,255,255,.45); font-weight: 800; }
+    .when .v { font-size: var(--body); font-weight: 800; margin-top: .15em; }
+    .price { text-align: right; }
+    .price .v { font-size: var(--price); font-weight: 900; color: var(--accent); line-height: 1; }
+    .price .n { font-size: var(--small); color: rgba(255,255,255,.7); margin-top: .3em; }
+    .cta {
+        margin-top: var(--gap); background: var(--accent); color: #050505; border-radius: 14px;
+        display: flex; align-items: center; justify-content: space-between; padding: .7em 1.1em;
+        font-size: var(--body); font-weight: 900;
+    }
+    .cta .url { font-size: var(--small); font-weight: 800; opacity: .75; }
+    /* 1200x630 link preview vs 1080x1080 photo post */
+    .og { --w: 1200px; --h: 630px; --pad: 48px 56px; --logo: 44px; --title: 54px; --body: 23px; --small: 16px; --price: 50px; --gap: 22px; }
+    .square { --w: 1080px; --h: 1080px; --pad: 72px; --logo: 56px; --title: 76px; --body: 30px; --small: 21px; --price: 72px; --gap: 36px; }
+    .og .extras { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <div class="top">
+        <span class="brand"><img class="logo" src="../img/clmits-white.png" alt="">CL Magno I.T. Solutions</span>
+        <span class="badge" id="badge"></span>
+    </div>
+    <h1 id="title"></h1>
+    <p class="tagline" id="tagline"></p>
+    <div class="skills" id="skills"></div>
+    <div class="extras" id="extras"></div>
+    <div class="bottom">
+        <div class="when"><p class="k">Schedule</p><p class="v" id="schedule"></p><p class="v" id="starts"></p></div>
+        <div class="price"><p class="v" id="price"></p><p class="n" id="priceNote"></p></div>
+    </div>
+    <div class="cta"><span>Limited slots — reserve yours today</span><span class="url">clmits.com</span></div>
+</div>
+<script>
+    const c = window.CARD;
+    document.body.className = c.size;
+    document.body.style.setProperty('--accent', c.accent);
+    for (const k of ['badge', 'title', 'tagline', 'schedule', 'starts', 'price', 'priceNote']) {
+        document.getElementById(k).textContent = c[k] || '';
+    }
+    const tag = (t) => { const s = document.createElement('span'); s.textContent = t; return s; };
+    c.skills.forEach((s) => document.getElementById('skills').appendChild(tag(s)));
+    (c.extras || []).forEach((s) => document.getElementById('extras').appendChild(tag(s)));
+</script>
+</body>
+</html>

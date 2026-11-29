@@ -41,7 +41,7 @@ async function getAccessToken() {
 // states the start time, matching what was actually given to send, but the
 // calendar event itself needs an end time.
 function scheduleBlock(scheduleType) {
-    if (scheduleType === 'weekend') return { start: [16, 0], end: [19, 0] };
+    if (scheduleType === 'weekend') return { start: [13, 0], end: [16, 0] };
     return { start: [19, 0], end: [21, 0] };
 }
 

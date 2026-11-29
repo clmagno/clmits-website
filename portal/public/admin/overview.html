@@ -160,7 +160,7 @@
             return `₱${(centavos / 100).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
         }
         function scheduleLabel(scheduleType) {
-            return scheduleType === 'weekend' ? 'Saturdays, 4:00–7:00 PM' : 'Tue/Wed/Fri, 7:00 PM';
+            return scheduleType === 'weekend' ? 'Saturdays, 1:00–4:00 PM' : 'Tue/Wed/Fri, 7:00 PM';
         }
         function daysUntil(ymd) {
             const [y, m, d] = String(ymd).slice(0, 10).split('-').map(Number);

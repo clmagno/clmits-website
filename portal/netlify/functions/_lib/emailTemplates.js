@@ -24,7 +24,7 @@ function formatDateYMD(value) {
 
 function scheduleDaysAndTime(scheduleType) {
     if (scheduleType === 'weekend') {
-        return { days: 'Saturdays', time: '4:00 PM – 7:00 PM' };
+        return { days: 'Saturdays', time: '1:00 PM – 4:00 PM' };
     }
     return { days: 'Tuesdays, Wednesdays & Fridays', time: '7:00 PM' };
 }
@@ -149,6 +149,46 @@ function cohortAddedEmail({ fullName, courseTitle, cohort, portalUrl }) {
     return { subject, html };
 }
 
+// Sent to a cohort's active roster after its schedule changes
+// (admin-cohort-notify.js). States the CURRENT schedule from the cohort row,
+// plus an optional note from the admin (e.g. why it moved).
+function scheduleUpdateEmail({ fullName, courseTitle, cohort, note, portalUrl }) {
+    const { days, time } = scheduleDaysAndTime(cohort.schedule_type);
+    const firstClassDate = formatDateYMD(cohort.start_date);
+    const meetSection = cohort.meetLink
+        ? `<p><strong>Link:</strong> <a href="${escapeHtml(cohort.meetLink)}">${escapeHtml(cohort.meetLink)}</a></p>`
+        : `<p><strong>Link:</strong> We'll send the class link separately before your first session.</p>`;
+    const noteSection = note
+        ? `<p>${escapeHtml(note).replace(/\r?\n/g, '<br>')}</p>`
+        : '';
+
+    const subject = `Schedule Update — ${courseTitle}`;
+
+    const html = `
+    <meta charset="UTF-8">
+    <div style="${BASE_STYLE}">
+        <p>Hi ${escapeHtml(firstNameOf(fullName))},</p>
+
+        <p>Please take note of the updated class schedule for the CL Magno I.T. Solutions <strong>${escapeHtml(courseTitle)}</strong>:</p>
+
+        <p style="font-weight:bold;margin-top:24px;">🗓️ UPDATED SCHEDULE:</p>
+        <p><strong>Days:</strong> ${cohort.schedule_type === 'weekend' ? 'Every Saturday' : days}${cohort.durationWeeks ? `, for ${cohort.durationWeeks} weeks` : ''}</p>
+        <p><strong>Time:</strong> ${time}</p>
+        <p><strong>First class:</strong> ${firstClassDate}</p>
+        ${meetSection}
+        ${noteSection}
+
+        <p>Your portal always shows the latest schedule:
+        <a href="${escapeHtml(portalUrl)}/login.html">${escapeHtml(portalUrl)}/login.html</a></p>
+
+        <p>If the new schedule doesn't work for you, just reply to this email and we'll sort it out.</p>
+
+        ${SIGNATURE_HTML}
+    </div>`;
+
+    return { subject, html };
+}
+
 function bookPurchaseEmail({ fullName, bookTitle, unlockUrl }) {
     const subject = `You're In! Full Access — ${bookTitle}`;
 
@@ -230,4 +270,4 @@ function paymentReminderEmail({ fullName, offeringTitle, tierLabel, amountDueCen
     return { subject, html };
 }
 
-module.exports = { welcomeEmail, cohortAddedEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };
+module.exports = { welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };

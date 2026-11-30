@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify a Certificate | CL Magno I.T. Solutions</title>
+    <meta name="description" content="Confirm that a CL Magno I.T. Solutions certificate of completion is genuine.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { ink: '#050505', graphite: '#171717', paper: '#f7f7f7', line: '#dddddd', signal: '#0f8ec2' } } }
+        }
+    </script>
+    <style>
+        body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen bg-paper text-ink antialiased">
+    <main class="mx-auto max-w-xl px-5 py-14">
+        <a href="https://clmits.com" class="text-sm font-black tracking-tight">CL Magno I.T. Solutions</a>
+        <h1 class="mt-6 text-3xl font-black tracking-tight">Verify a certificate</h1>
+        <p class="mt-2 text-sm text-gray-600">Enter the certificate number printed on the ribbon (e.g. DEB202607001).</p>
+
+        <form id="form" class="mt-6 flex gap-2">
+            <input id="no" required placeholder="Certificate number" class="flex-1 rounded-lg border border-gray-300 px-3 py-2.5 text-sm uppercase outline-none focus:border-ink">
+            <button type="submit" class="rounded-lg bg-ink px-5 py-2.5 text-sm font-black text-white hover:brightness-110">Verify</button>
+        </form>
+
+        <div id="result" class="mt-6"></div>
+    </main>
+
+    <script>
+        const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const fmt = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }); };
+
+        async function check(no) {
+            const out = document.getElementById('result');
+            out.innerHTML = '<p class="text-sm font-bold text-gray-500">Checking...</p>';
+            const res = await fetch(`/.netlify/functions/certificate-verify?no=${encodeURIComponent(no)}`);
+            const d = await res.json().catch(() => ({ valid: false }));
+            out.innerHTML = d.valid ? `
+                <div class="rounded-2xl border-2 border-emerald-500 bg-white p-6">
+                    <p class="text-sm font-black uppercase tracking-wide text-emerald-600">✓ Valid certificate</p>
+                    <p class="mt-3 text-2xl font-black">${esc(d.name)}</p>
+                    <p class="mt-1 text-sm text-gray-700">completed the <strong>${esc(d.title)}</strong> (${esc(d.cohortName)})</p>
+                    <p class="mt-1 text-sm text-gray-700">on ${esc(fmt(d.completedOn))}</p>
+                    <p class="mt-4 text-xs text-gray-500">Certificate no. ${esc(d.certificateNo)} · Issued by CL Magno I.T. Solutions, Taguig City</p>
+                </div>` : `
+                <div class="rounded-2xl border-2 border-red-300 bg-white p-6">
+                    <p class="text-sm font-black uppercase tracking-wide text-red-600">✗ Not found</p>
+                    <p class="mt-2 text-sm text-gray-700">No certificate matches <strong>${esc(d.certificateNo || no)}</strong>. Check the number, or contact us at admin@clmits.com.</p>
+                </div>`;
+        }
+
+        const q = new URLSearchParams(location.search).get('no');
+        if (q) { document.getElementById('no').value = q; check(q); }
+        document.getElementById('form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const no = document.getElementById('no').value.trim();
+            history.replaceState(null, '', `?no=${encodeURIComponent(no)}`);
+            check(no);
+        });
+    </script>
+</body>
+</html>

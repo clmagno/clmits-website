@@ -3,7 +3,7 @@ const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
 const { generateTempPassword } = require('./_lib/tempPassword');
-const { welcomeEmail } = require('./_lib/emailTemplates');
+const { welcomeEmail, alumniWelcomeEmail } = require('./_lib/emailTemplates');
 const { sendMail } = require('./_lib/email');
 
 // Covers both "the first send failed" and "the attendee lost the email" --
@@ -42,7 +42,8 @@ exports.handler = async (event) => {
     }
 
     const [cohort] = await sql`
-        select co.schedule_type, co.start_date, co.duration_weeks, co.meet_link,
+        select co.name, co.schedule_type, co.start_date, co.duration_weeks, co.meet_link, co.completed_on,
+               coalesce(nullif(co.certificate_title, ''), c.title) as certificate_title,
                c.title as course_title, c.setup_guide_url
         from cohorts co join courses c on c.id = co.course_id
         where co.id = ${cohortId}
@@ -55,7 +56,11 @@ exports.handler = async (event) => {
     const passwordHash = await bcrypt.hash(tempPassword, 10);
     await sql`update users set password_hash = ${passwordHash}, must_change_password = true where id = ${userId}`;
 
-    const { subject, html } = welcomeEmail({
+    // Completed batch -> the alumni version (recordings + certificate), not "first class".
+    const { subject, html } = cohort.completed_on ? alumniWelcomeEmail({
+        fullName: user.full_name, email: user.email, tempPassword,
+        programTitle: cohort.certificate_title, cohortName: cohort.name, portalUrl
+    }) : welcomeEmail({
         fullName: user.full_name,
         email: user.email,
         tempPassword,

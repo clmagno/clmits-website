@@ -380,4 +380,52 @@ function submissionReviewedEmail({ fullName, activityTitle, status, score, maxPo
     return { subject, html };
 }
 
-module.exports = { submissionReviewedEmail, plainTextEmailHtml, paymentReminderText, reservationReceivedEmail, welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };
+// Past students invited into a completed batch (admin-register-attendee.js):
+// their recordings, code, and certificate are waiting in the portal.
+function alumniBody({ fullName, programTitle, cohortName, portalUrl, loginBlock }) {
+    return `
+    <meta charset="UTF-8">
+    <div style="${BASE_STYLE}">
+        <p>Hi ${escapeHtml(firstNameOf(fullName))},</p>
+
+        <p>Congratulations again on completing the <strong>${escapeHtml(programTitle)}</strong> (${escapeHtml(cohortName)})! 🎓</p>
+
+        <p>Your CL Magno I.T. Solutions learning portal is ready. Inside you'll find:</p>
+        <ul>
+            <li><strong>Session recordings</strong> from your batch</li>
+            <li><strong>Code and resources</strong> from the program</li>
+            <li><strong>Your Certificate of Completion</strong> &mdash; download it, and add it to LinkedIn with its verification link</li>
+            <li><strong>Job Hunt</strong> &mdash; data &amp; cloud job openings matched to the skills you learned</li>
+        </ul>
+
+        ${loginBlock}
+
+        <p>While you're there, we'd love a short review of the program &mdash; it really helps future students.</p>
+
+        ${SIGNATURE_HTML}
+    </div>`;
+}
+
+function alumniWelcomeEmail({ fullName, email, tempPassword, programTitle, cohortName, portalUrl }) {
+    const loginBlock = `
+        <div style="margin:20px 0;padding:16px;border:1px solid #ddd;border-radius:8px;background:#f7f7f7;">
+            <p style="margin:0;"><strong>Sign in:</strong> <a href="${escapeHtml(portalUrl)}/login.html">${escapeHtml(portalUrl)}/login.html</a></p>
+            <p style="margin:6px 0 0 0;"><strong>Email:</strong> ${escapeHtml(email)}</p>
+            <p style="margin:6px 0 0 0;"><strong>Temporary password:</strong> <code style="font-size:16px;">${escapeHtml(tempPassword)}</code></p>
+            <p style="margin:10px 0 0 0;font-size:13px;color:#555;">You'll be asked to set your own password after signing in.</p>
+        </div>`;
+    return {
+        subject: `Your ${programTitle} recordings & certificate are ready`,
+        html: alumniBody({ fullName, programTitle, cohortName, portalUrl, loginBlock })
+    };
+}
+
+function alumniAddedEmail({ fullName, programTitle, cohortName, portalUrl }) {
+    const loginBlock = `<p>Sign in with your existing account: <a href="${escapeHtml(portalUrl)}/login.html">${escapeHtml(portalUrl)}/login.html</a></p>`;
+    return {
+        subject: `Your ${programTitle} recordings & certificate are ready`,
+        html: alumniBody({ fullName, programTitle, cohortName, portalUrl, loginBlock })
+    };
+}
+
+module.exports = { alumniWelcomeEmail, alumniAddedEmail, submissionReviewedEmail, plainTextEmailHtml, paymentReminderText, reservationReceivedEmail, welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };

@@ -49,7 +49,8 @@ exports.handler = async (event) => {
 
     const [cohortRow] = await sql`
         select co.id, co.name, co.schedule_type, co.start_date, co.duration_weeks,
-               co.meet_link, co.drive_folder_url,
+               co.meet_link, co.drive_folder_url, co.completed_on,
+               ce.enrolled_at, ce.certificate_no,
                c.title as course_title, c.slug as course_slug, c.lesson_plan
         from cohort_enrollments ce
         join cohorts co on co.id = ce.cohort_id
@@ -71,10 +72,14 @@ exports.handler = async (event) => {
         const [submitted] = await sql`
             select status from reviews where user_id = ${sessionUser.id} and cohort_id = ${cohortRow.id}
         `;
+        // Past students invited after their batch was marked complete (e.g.
+        // Batch 1 alumni) see the review card but aren't blocked by it.
+        const invitedAfterCompletion = cohortRow.completed_on
+            && new Date(cohortRow.enrolled_at) > new Date(`${toDateString(cohortRow.completed_on)}T23:59:59+08:00`);
         review = {
             dueDate,
             submitted: Boolean(submitted),
-            required: !submitted && todayManila >= dueDate
+            required: !submitted && todayManila >= dueDate && !invitedAfterCompletion
         };
     }
 
@@ -88,6 +93,8 @@ exports.handler = async (event) => {
         meetLink: cohortRow.meet_link,
         driveFolderUrl: cohortRow.drive_folder_url,
         lessonPlan: cohortRow.lesson_plan,
+        completedOn: cohortRow.completed_on ? toDateString(cohortRow.completed_on) : null,
+        hasCertificate: Boolean(cohortRow.completed_on && cohortRow.certificate_no),
         review
     } : null;
 

@@ -75,6 +75,15 @@
                         </div>
                     </div>
 
+                    <div id="certificateCard" class="hidden flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-amber-400 bg-amber-50 p-6">
+                        <div>
+                            <p class="text-xs font-black uppercase tracking-wide text-amber-700">🎓 Program completed</p>
+                            <h3 class="mt-1 text-lg font-black">Your Certificate of Completion</h3>
+                            <p class="mt-1 text-xs text-gray-600">Download it, print it, or add it to LinkedIn &mdash; each certificate has a verification link employers can check.</p>
+                        </div>
+                        <a href="certificate.html" class="shrink-0 rounded-lg bg-ink px-5 py-2.5 text-sm font-black text-white transition hover:-translate-y-0.5">View &amp; Download &rarr;</a>
+                    </div>
+
                     <div id="materialsSection" class="hidden rounded-xl border border-line bg-white p-6">
                         <h3 class="text-lg font-black">Class Materials</h3>
                         <p class="mt-1 text-xs text-gray-500">Session recordings, slides, and sample code for each week.</p>
@@ -340,10 +349,21 @@
             document.getElementById('cohortSection').classList.remove('hidden');
             document.getElementById('cohortCourseTitle').textContent = cohort.courseTitle;
             document.getElementById('cohortName').textContent = cohort.name;
-            document.getElementById('cohortSchedule').textContent =
-                `${cohortScheduleLabel(cohort.scheduleType)} · Starts ${fmtDateYMD(cohort.startDate)} · ${cohort.durationWeeks} weeks`;
+            const completed = Boolean(cohort.completedOn);
+            document.getElementById('cohortSchedule').textContent = completed
+                ? `Completed ${fmtDateYMD(cohort.completedOn)} · ${cohort.durationWeeks} weeks`
+                : `${cohortScheduleLabel(cohort.scheduleType)} · Starts ${fmtDateYMD(cohort.startDate)} · ${cohort.durationWeeks} weeks`;
+            if (completed) {
+                document.querySelector('#cohortSection > span').textContent = 'Completed Program';
+                if (cohort.hasCertificate) {
+                    const card = document.getElementById('certificateCard');
+                    card.classList.remove('hidden');
+                    card.classList.add('flex');
+                }
+            }
 
-            if (cohort.meetLink) {
+            // A finished batch has no live classes to join.
+            if (cohort.meetLink && !completed) {
                 const meetBtn = document.getElementById('cohortMeetLink');
                 meetBtn.href = cohort.meetLink;
                 meetBtn.classList.remove('hidden');
@@ -361,7 +381,9 @@
 
             renderReviewRequirement(cohort);
             loadMaterials();
-            loadActivities();
+            // Completed batches (e.g. alumni from before graded activities) skip
+            // the activity list -- it would show every project as "Missing".
+            if (!completed) loadActivities();
 
             async function loadComments() {
                 const { ok, data } = await apiFetch('comments');

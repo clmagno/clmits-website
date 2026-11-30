@@ -3,7 +3,8 @@ const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
 const { generateTempPassword } = require('./_lib/tempPassword');
-const { welcomeEmail, cohortAddedEmail } = require('./_lib/emailTemplates');
+const { welcomeEmail, cohortAddedEmail, alumniWelcomeEmail, alumniAddedEmail } = require('./_lib/emailTemplates');
+const { normalizeCertNo, nextCertNo } = require('./_lib/certificates');
 const { sendMail } = require('./_lib/email');
 const { parsePlan, applyPlan } = require('./_lib/registrationPlan');
 
@@ -53,7 +54,8 @@ exports.handler = async (event) => {
     const portalUrl = process.env.PORTAL_URL || 'https://portal.clmits.com';
 
     const [cohort] = await sql`
-        select co.id, co.name, co.schedule_type, co.start_date, co.duration_weeks, co.meet_link,
+        select co.id, co.name, co.schedule_type, co.start_date, co.duration_weeks, co.meet_link, co.completed_on,
+               coalesce(nullif(co.certificate_title, ''), c.title) as certificate_title,
                c.title as course_title, c.setup_guide_url
         from cohorts co join courses c on c.id = co.course_id
         where co.id = ${cohortId}
@@ -70,6 +72,19 @@ exports.handler = async (event) => {
         }
         updatedRegistration = result.registration;
     }
+
+    // Inviting a past student into a completed batch: certificate number
+    // (typed, or the next one from the cohort's prefix) and an alumni email.
+    const completed = Boolean(cohort.completed_on);
+    const cert = normalizeCertNo(body.certificateNo);
+    if (cert.error) return { statusCode: 400, body: JSON.stringify({ error: cert.error }) };
+    let certificateNo = cert.value;
+    if (completed && !certificateNo) certificateNo = await nextCertNo(sql, cohortId);
+    if (certificateNo) {
+        const [taken] = await sql`select 1 from cohort_enrollments ce join users u on u.id = ce.user_id where ce.certificate_no = ${certificateNo} and u.email <> ${email}`;
+        if (taken) return { statusCode: 409, body: JSON.stringify({ error: `Certificate number ${certificateNo} is already used by someone else.` }) };
+    }
+    const alumniInfo = { programTitle: cohort.certificate_title, cohortName: cohort.name };
 
     const cohortForEmail = {
         schedule_type: cohort.schedule_type,
@@ -92,7 +107,7 @@ exports.handler = async (event) => {
             await sql`update users set full_name = ${fullName}, phone = coalesce(phone, ${phone}) where id = ${userId}`;
         }
 
-        const { subject, html } = cohortAddedEmail({
+        const { subject, html } = completed ? alumniAddedEmail({ fullName: existingUser.full_name || fullName, ...alumniInfo, portalUrl }) : cohortAddedEmail({
             fullName: existingUser.full_name || fullName,
             courseTitle: cohort.course_title,
             cohort: cohortForEmail,
@@ -114,7 +129,7 @@ exports.handler = async (event) => {
         `;
         userId = created.id;
 
-        const { subject, html } = welcomeEmail({
+        const { subject, html } = completed ? alumniWelcomeEmail({ fullName, email, tempPassword, ...alumniInfo, portalUrl }) : welcomeEmail({
             fullName,
             email,
             tempPassword,
@@ -133,9 +148,10 @@ exports.handler = async (event) => {
     }
 
     await sql`
-        insert into cohort_enrollments (user_id, cohort_id, tier)
-        values (${userId}, ${cohortId}, ${tier})
-        on conflict (user_id, cohort_id) do update set status = 'active', tier = ${tier}
+        insert into cohort_enrollments (user_id, cohort_id, tier, certificate_no)
+        values (${userId}, ${cohortId}, ${tier}, ${certificateNo})
+        on conflict (user_id, cohort_id) do update set status = 'active', tier = ${tier},
+            certificate_no = coalesce(${certificateNo}, cohort_enrollments.certificate_no)
     `;
 
     return {
@@ -148,6 +164,7 @@ exports.handler = async (event) => {
             emailSent: emailResult.sent,
             emailError: emailResult.sent ? null : emailResult.error,
             tempPassword: emailResult.tempPassword || null,
+            certificateNo,
             registration: updatedRegistration
         })
     };

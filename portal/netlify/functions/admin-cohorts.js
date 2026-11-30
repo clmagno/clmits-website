@@ -4,6 +4,15 @@ const { requireRole } = require('./_lib/roles');
 const { createCohortEvent, getConnectedAccount } = require('./_lib/googleCalendar');
 const { toDateString } = require('./_lib/dates');
 
+// Completion fields (migration 024): blank date = not completed.
+function completionFields(body) {
+    const completedOn = body.completedOn ? String(body.completedOn).trim() : null;
+    if (completedOn && !/^\d{4}-\d{2}-\d{2}$/.test(completedOn)) return { error: 'Completion date must be a valid date.' };
+    const certificateTitle = body.certificateTitle ? String(body.certificateTitle).trim().slice(0, 120) : null;
+    const certificatePrefix = body.certificatePrefix ? String(body.certificatePrefix).trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 30) : null;
+    return { completedOn, certificateTitle, certificatePrefix };
+}
+
 // Admin-only -- a cohort roster exposes attendee PII (name, email, phone),
 // same stricter gating as the Students/Registrations pages.
 
@@ -34,7 +43,8 @@ exports.handler = async (event) => {
             return { statusCode: 404, body: JSON.stringify({ error: 'Cohort not found.' }) };
         }
         const roster = await sql`
-            select u.id as user_id, u.full_name, u.email, u.phone, ce.status, ce.tier, ce.enrolled_at
+            select u.id as user_id, u.full_name, u.email, u.phone, ce.status, ce.tier, ce.enrolled_at,
+                   ce.certificate_no, ce.certificate_name
             from cohort_enrollments ce join users u on u.id = ce.user_id
             where ce.cohort_id = ${qs.id}
             order by ce.enrolled_at desc
@@ -42,7 +52,7 @@ exports.handler = async (event) => {
         return {
             statusCode: 200,
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ cohort: { ...cohort, start_date: toDateString(cohort.start_date) }, roster })
+            body: JSON.stringify({ cohort: { ...cohort, start_date: toDateString(cohort.start_date), completed_on: cohort.completed_on ? toDateString(cohort.completed_on) : null }, roster })
         };
     }
 
@@ -50,6 +60,7 @@ exports.handler = async (event) => {
         const cohorts = await sql`
             select co.id, co.name, co.schedule_type, co.start_date, co.duration_weeks,
                    co.meet_link, co.drive_folder_url, co.capacity_early_bird, co.capacity_standard, co.created_at,
+                   co.completed_on, co.certificate_title, co.certificate_prefix,
                    c.title as course_title, c.slug as course_slug,
                    (select count(*)::int from cohort_enrollments ce where ce.cohort_id = co.id and ce.status = 'active' and ce.tier = 'early_bird') as active_early_bird,
                    (select count(*)::int from cohort_enrollments ce where ce.cohort_id = co.id and ce.status = 'active' and ce.tier = 'standard') as active_standard
@@ -57,7 +68,7 @@ exports.handler = async (event) => {
             order by co.start_date desc
         `;
         const account = await getConnectedAccount();
-        const cohortsOut = cohorts.map((c) => ({ ...c, start_date: toDateString(c.start_date) }));
+        const cohortsOut = cohorts.map((c) => ({ ...c, start_date: toDateString(c.start_date), completed_on: c.completed_on ? toDateString(c.completed_on) : null }));
         return {
             statusCode: 200,
             headers: { 'Content-Type': 'application/json' },
@@ -162,11 +173,16 @@ exports.handler = async (event) => {
             return { statusCode: 400, body: JSON.stringify({ error: 'Missing or invalid cohort fields.' }) };
         }
 
+        const completion = completionFields(body);
+        if (completion.error) return { statusCode: 400, body: JSON.stringify({ error: completion.error }) };
+
         await sql`
             update cohorts
             set name = ${name}, schedule_type = ${scheduleType}, start_date = ${startDate},
                 duration_weeks = ${durationWeeks}, drive_folder_url = ${driveFolderUrl}, meet_link = ${meetLink},
-                capacity_early_bird = ${capacityEarlyBird}, capacity_standard = ${capacityStandard}
+                capacity_early_bird = ${capacityEarlyBird}, capacity_standard = ${capacityStandard},
+                completed_on = ${completion.completedOn}, certificate_title = ${completion.certificateTitle},
+                certificate_prefix = ${completion.certificatePrefix}
             where id = ${id}
         `;
 

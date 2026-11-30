@@ -15,9 +15,18 @@ async function studentSkills(sql, userId) {
         from cohort_enrollments ce
         join cohorts co on co.id = ce.cohort_id
         join activities a on a.course_id = co.course_id
-        where ce.user_id = ${userId} and ce.status = 'active'
+        where ce.user_id = ${userId} and ce.status = 'active' and co.completed_on is null
     `;
-    const verified = verifiedRows.map((r) => r.skill).sort();
+    // A completed bootcamp (with a certificate) counts as proof of its skills,
+    // e.g. Batch 1 alumni who finished before graded activities existed.
+    const completedRows = await sql`
+        select distinct unnest(a.skills) as skill
+        from cohort_enrollments ce
+        join cohorts co on co.id = ce.cohort_id
+        join activities a on a.course_id = co.course_id
+        where ce.user_id = ${userId} and ce.status = 'active' and co.completed_on is not null and ce.certificate_no is not null
+    `;
+    const verified = [...new Set([...verifiedRows, ...completedRows].map((r) => r.skill))].sort();
     const verifiedSet = new Set(verified);
     const learning = trackRows.map((r) => r.skill).filter((s) => !verifiedSet.has(s)).sort();
     return { verified, learning };

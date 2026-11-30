@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Your Certificate | CL Magno I.T. Solutions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { ink: '#050505', graphite: '#171717', paper: '#f7f7f7', line: '#dddddd', signal: '#0f8ec2' } } }
+        }
+    </script>
+    <!-- Great Vibes ~ the script used for names on the template; Poppins = its body text. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@400;600;700&display=block" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen bg-paper text-ink antialiased">
+    <nav class="border-b border-line bg-white">
+        <div class="mx-auto flex h-16 max-w-5xl items-center justify-between px-5">
+            <a href="https://clmits.com" class="text-sm font-black tracking-tight">CL Magno I.T. Solutions</a>
+            <a href="dashboard.html?stay=1" class="text-sm font-bold hover:text-signal">&larr; Back to your dashboard</a>
+        </div>
+    </nav>
+
+    <main class="mx-auto max-w-5xl px-5 py-10">
+        <h1 class="text-3xl font-black tracking-tight">Your Certificate of Completion</h1>
+        <p id="subtitle" class="mt-2 text-sm text-gray-600"></p>
+
+        <p id="status" class="py-16 text-center text-sm font-bold text-gray-500">Preparing your certificate...</p>
+
+        <div id="certWrap" class="mt-6 hidden">
+            <canvas id="cert" width="2000" height="1414" class="w-full rounded-xl border border-line bg-white shadow-lg"></canvas>
+
+            <div class="mt-6 flex flex-wrap gap-3">
+                <button type="button" id="dlPng" class="rounded-lg bg-ink px-5 py-2.5 text-sm font-black text-white hover:brightness-110">Download PNG</button>
+                <button type="button" id="dlPdf" class="rounded-lg border border-ink bg-white px-5 py-2.5 text-sm font-black hover:bg-gray-50">Download PDF (A4)</button>
+                <a id="linkedin" target="_blank" rel="noopener" class="rounded-lg bg-[#0a66c2] px-5 py-2.5 text-sm font-black text-white hover:brightness-110">Add to LinkedIn</a>
+            </div>
+
+            <div class="mt-6 rounded-xl border border-line bg-white p-5">
+                <p class="text-xs font-black uppercase tracking-wide text-gray-500">Verification link</p>
+                <p class="mt-1 text-sm text-gray-600">Anyone (like an employer) can confirm this certificate is real at:</p>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <input id="verifyLink" readonly class="min-w-[18rem] flex-1 rounded-lg border border-gray-300 bg-paper px-3 py-2 text-sm">
+                    <button type="button" id="copyVerify" class="rounded-lg border border-line px-4 py-2 text-xs font-black hover:bg-gray-50">Copy</button>
+                </div>
+            </div>
+
+            <p class="mt-6 text-xs text-gray-500">Name not right? Update it under <a href="account.html" class="font-bold text-signal hover:underline">Account</a>, or message us and we'll fix it on your certificate.</p>
+        </div>
+    </main>
+
+    <script src="js/portal.js"></script>
+    <script>
+        const W = 2000, H = 1414;
+
+        function fmtLongDate(ymd) {
+            const [y, m, d] = ymd.split('-').map(Number);
+            return new Date(y, m - 1, d).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+        }
+        function loadImage(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => reject(new Error('Could not load the certificate template.'));
+                img.src = src;
+            });
+        }
+        // Draws text centered at x, shrinking the font until it fits maxWidth.
+        function fitText(ctx, text, x, y, font, size, maxWidth, minSize = 40) {
+            let s = size;
+            do { ctx.font = font.replace('{s}', s); s -= 4; } while (ctx.measureText(text).width > maxWidth && s > minSize);
+            ctx.fillText(text, x, y);
+        }
+        // "<bold> on" centered as one line, mixing weights.
+        function mixedLine(ctx, boldPart, rest, y) {
+            ctx.font = '600 32px Poppins';
+            const bw = ctx.measureText(boldPart).width;
+            ctx.font = '400 32px Poppins';
+            const rw = ctx.measureText(rest).width;
+            let x = W / 2 - (bw + rw) / 2;
+            ctx.textAlign = 'left';
+            ctx.font = '600 32px Poppins'; ctx.fillText(boldPart, x, y);
+            ctx.font = '400 32px Poppins'; ctx.fillText(rest, x + bw, y);
+            ctx.textAlign = 'center';
+        }
+
+        async function draw(c) {
+            const canvas = document.getElementById('cert');
+            const ctx = canvas.getContext('2d');
+            await Promise.all([
+                document.fonts.load('150px "Great Vibes"'),
+                document.fonts.load('400 32px Poppins'),
+                document.fonts.load('600 32px Poppins'),
+                document.fonts.load('700 21px Poppins')
+            ]);
+            const tpl = await loadImage(c.template);
+            ctx.drawImage(tpl, 0, 0, W, H);
+
+            ctx.fillStyle = '#111';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'alphabetic';
+
+            // Name on the signature line (line sits at y~548).
+            fitText(ctx, c.name, W / 2, 505, '{s}px "Great Vibes"', 150, 1150);
+
+            // "has successfully completed the / <program> on / <date>."
+            ctx.letterSpacing = '1px';
+            ctx.font = '400 32px Poppins';
+            ctx.fillText('has successfully completed the', W / 2, 595);
+            mixedLine(ctx, c.title, ' on', 638);
+            ctx.font = '400 32px Poppins';
+            ctx.fillText(`${fmtLongDate(c.completedOn)}.`, W / 2, 681);
+
+            // Certificate number on the ribbon band.
+            ctx.letterSpacing = '0px';
+            ctx.font = '700 21px Poppins';
+            ctx.fillText(c.certificateNo, 990, 1207);
+            return canvas;
+        }
+
+        (async () => {
+            const session = await requireAuth();
+            if (!session) return;
+            const { ok, data } = await apiFetch('certificate');
+            const status = document.getElementById('status');
+            if (!ok) { status.textContent = (data && data.error) || 'Could not load your certificate.'; return; }
+
+            let canvas;
+            try { canvas = await draw(data); } catch (err) { status.textContent = err.message; return; }
+            status.classList.add('hidden');
+            document.getElementById('certWrap').classList.remove('hidden');
+            document.getElementById('subtitle').textContent = `${data.title} · ${data.cohortName} · Certificate no. ${data.certificateNo}`;
+            document.getElementById('verifyLink').value = data.verifyUrl;
+
+            const fileBase = `CLMITS-Certificate-${data.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+            document.getElementById('dlPng').addEventListener('click', () => {
+                const a = document.createElement('a');
+                a.href = canvas.toDataURL('image/png');
+                a.download = `${fileBase}.png`;
+                a.click();
+            });
+            document.getElementById('dlPdf').addEventListener('click', () => {
+                const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+                pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 297, 210);
+                pdf.save(`${fileBase}.pdf`);
+            });
+
+            const [y, m] = data.completedOn.split('-').map(Number);
+            const li = new URLSearchParams({
+                startTask: 'CERTIFICATION_NAME', name: data.title, organizationName: 'CL Magno I.T. Solutions',
+                issueYear: String(y), issueMonth: String(m), certUrl: data.verifyUrl, certId: data.certificateNo
+            });
+            document.getElementById('linkedin').href = `https://www.linkedin.com/profile/add?${li}`;
+
+            document.getElementById('copyVerify').addEventListener('click', async (e) => {
+                try { await navigator.clipboard.writeText(data.verifyUrl); e.target.textContent = 'Copied!'; }
+                catch (err) { document.getElementById('verifyLink').select(); }
+                setTimeout(() => { e.target.textContent = 'Copy'; }, 1500);
+            });
+        })();
+    </script>
+</body>
+</html>

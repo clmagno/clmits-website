@@ -1,6 +1,7 @@
 const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
+const { normalizeCertNo } = require('./_lib/certificates');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -34,6 +35,10 @@ exports.handler = async (event) => {
     const email = String(body.email || '').trim().toLowerCase();
     const tier = String(body.tier || '').trim();
     const status = String(body.status || '').trim();
+    // Certificate fields (completed cohorts): number + name exactly as printed.
+    const cert = normalizeCertNo(body.certificateNo);
+    if (cert.error) return { statusCode: 400, body: JSON.stringify({ error: cert.error }) };
+    const certificateName = body.certificateName ? String(body.certificateName).trim().slice(0, 120) : null;
 
     if (!userId || !cohortId || !fullName || !EMAIL_RE.test(email) || !['early_bird', 'standard'].includes(tier) || !['active', 'removed'].includes(status)) {
         return { statusCode: 400, body: JSON.stringify({ error: 'Name, a valid email, a tier, and a status are all required.' }) };
@@ -52,7 +57,15 @@ exports.handler = async (event) => {
     }
 
     await sql`update users set full_name = ${fullName}, phone = ${phone}, email = ${email} where id = ${userId}`;
-    await sql`update cohort_enrollments set tier = ${tier}, status = ${status} where user_id = ${userId} and cohort_id = ${cohortId}`;
+    if (cert.value) {
+        const [taken] = await sql`select 1 from cohort_enrollments where certificate_no = ${cert.value} and not (user_id = ${userId} and cohort_id = ${cohortId})`;
+        if (taken) return { statusCode: 409, body: JSON.stringify({ error: `Certificate number ${cert.value} is already used by someone else.` }) };
+    }
+    await sql`
+        update cohort_enrollments
+        set tier = ${tier}, status = ${status}, certificate_no = ${cert.value}, certificate_name = ${certificateName}
+        where user_id = ${userId} and cohort_id = ${cohortId}
+    `;
 
     return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: true }) };
 };

@@ -190,6 +190,7 @@
                         <option value="early_bird">Early Bird</option>
                         <option value="standard">Standard</option>
                     </select>
+                    <input name="certificateNo" placeholder="Certificate no. (completed batches — blank = next from prefix)" class="rounded-lg border border-gray-300 px-3 py-2 text-sm uppercase outline-none focus:border-ink sm:col-span-4">
                     <div class="sm:col-span-4 flex items-center gap-3">
                         <button type="submit" class="rounded-lg bg-ink px-4 py-2 text-xs font-black text-white hover:brightness-110">Register Attendee</button>
                         <p data-register-result class="text-xs font-bold"></p>
@@ -224,6 +225,8 @@
                                 <option value="active" ${r.status === 'active' ? 'selected' : ''}>Active</option>
                                 <option value="removed" ${r.status === 'removed' ? 'selected' : ''}>Removed</option>
                             </select>
+                            <input name="certificateNo" value="${escapeAttr(r.certificate_no || '')}" placeholder="Certificate no." class="rounded-lg border border-gray-300 px-2 py-1.5 text-xs uppercase outline-none focus:border-ink">
+                            <input name="certificateName" value="${escapeAttr(r.certificate_name || '')}" placeholder="Name on certificate (if different)" class="rounded-lg border border-gray-300 px-2 py-1.5 text-xs outline-none focus:border-ink sm:col-span-2">
                             <div class="sm:col-span-5 flex items-center gap-3">
                                 <button type="submit" class="rounded-lg bg-ink px-3 py-1.5 text-xs font-black text-white hover:brightness-110">Save</button>
                                 <button type="button" data-cancel-edit class="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-bold hover:bg-gray-50">Cancel</button>
@@ -241,7 +244,7 @@
             const rows = roster.map((r) => `
                 <tr data-roster-row="${r.user_id}">
                     <td class="px-3 py-2 font-bold">${escapeHtml(r.full_name || '(no name)')}</td>
-                    <td class="px-3 py-2 text-gray-600">${escapeHtml(r.email)}</td>
+                    <td class="px-3 py-2 text-gray-600">${escapeHtml(r.email)}${r.certificate_no ? `<div class="mt-0.5 text-[11px] font-bold text-amber-700">🎓 ${escapeHtml(r.certificate_no)}</div>` : ''}</td>
                     <td class="px-3 py-2 text-gray-600">${escapeHtml(r.phone || '—')}</td>
                     <td class="px-3 py-2">${tierBadge(r.tier)}</td>
                     <td class="px-3 py-2">${statusBadge(r.status)}</td>
@@ -299,6 +302,22 @@
                             <input type="number" name="capacityStandard" min="1" value="${c.capacity_standard == null ? '' : c.capacity_standard}" placeholder="e.g. 10" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink">
                         </div>
                     </div>
+                    <div class="mt-4 grid gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 sm:grid-cols-3">
+                        <p class="text-xs font-black uppercase tracking-wide text-amber-800 sm:col-span-3">Completion &amp; certificates &mdash; fill in once the batch has finished</p>
+                        <div>
+                            <label class="mb-1 block text-xs font-black uppercase tracking-wide text-gray-500">Completed on</label>
+                            <input type="date" name="completedOn" value="${escapeAttr(c.completed_on || '')}" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink">
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-black uppercase tracking-wide text-gray-500">Certificate title</label>
+                            <input name="certificateTitle" value="${escapeAttr(c.certificate_title || '')}" placeholder="Data Engineering Bootcamp" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink">
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-black uppercase tracking-wide text-gray-500">Certificate no. prefix</label>
+                            <input name="certificatePrefix" value="${escapeAttr(c.certificate_prefix || '')}" placeholder="DEB202607" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm uppercase outline-none focus:border-ink">
+                        </div>
+                        <p class="text-[11px] text-gray-600 sm:col-span-3">With a completion date, students get a certificate on their dashboard. Invited students without a typed number get the next one from the prefix (e.g. DEB202607001, 002&hellip;). Leave the date blank for a batch that's still running.</p>
+                    </div>
                     <p class="mt-1 text-xs text-gray-500">Course can't be changed after creation &mdash; delete and recreate the cohort if it's under the wrong course.</p>
                     <div class="mt-4 flex items-center gap-3">
                         <button type="submit" class="rounded-lg bg-ink px-4 py-2 text-xs font-black text-white hover:brightness-110">Save Cohort</button>
@@ -316,6 +335,7 @@
                             <p class="text-xs font-bold uppercase tracking-wide text-gray-500">${escapeHtml(c.course_title)}</p>
                             <h3 class="text-xl font-black tracking-tight">${escapeHtml(c.name)}</h3>
                             <p class="mt-1 text-sm text-gray-600">${scheduleLabel(c.schedule_type)} &middot; Starts ${fmtDate(c.start_date)} &middot; ${c.duration_weeks} weeks</p>
+                            ${c.completed_on ? `<p class="mt-2"><span class="rounded-md bg-amber-100 px-2 py-1 text-xs font-black text-amber-800">🎓 Completed ${fmtDate(c.completed_on)}${c.certificate_title ? ' · ' + escapeHtml(c.certificate_title) : ''}</span></p>` : ''}
                         </div>
                         <div class="flex shrink-0 flex-wrap items-center gap-2">
                             <span class="rounded-md bg-violet-100 px-2.5 py-1 text-xs font-black text-violet-700">EB: ${c.active_early_bird}${c.capacity_early_bird ? ' / ' + c.capacity_early_bird : ''}</span>
@@ -405,7 +425,9 @@
                             email: form.email.value,
                             phone: form.phone.value,
                             tier: form.tier.value,
-                            status: form.status.value
+                            status: form.status.value,
+                            certificateNo: form.certificateNo.value,
+                            certificateName: form.certificateName.value
                         })
                     });
                     if (!eOk) {
@@ -488,7 +510,8 @@
                             email: form.email.value,
                             phone: form.phone.value,
                             cohortId,
-                            tier: form.tier.value
+                            tier: form.tier.value,
+                            certificateNo: form.certificateNo.value
                         })
                     });
                     if (!rOk) {
@@ -502,7 +525,7 @@
                             : 'Registered, but the email failed to send.';
                         resultEl.className = 'text-xs font-bold text-amber-600';
                     } else {
-                        resultEl.textContent = 'Registered and welcome email sent.';
+                        resultEl.textContent = `Registered and welcome email sent.${rData.certificateNo ? ` Certificate no. ${rData.certificateNo}.` : ''}`;
                         resultEl.className = 'text-xs font-bold text-emerald-600';
                     }
                     form.reset();
@@ -536,7 +559,10 @@
                                 driveFolderUrl: form.driveFolderUrl.value,
                                 meetLink: form.meetLink.value,
                                 capacityEarlyBird: form.capacityEarlyBird.value,
-                                capacityStandard: form.capacityStandard.value
+                                capacityStandard: form.capacityStandard.value,
+                                completedOn: form.completedOn.value,
+                                certificateTitle: form.certificateTitle.value,
+                                certificatePrefix: form.certificatePrefix.value
                             })
                         });
                         if (!ok) {

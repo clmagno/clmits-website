@@ -44,7 +44,9 @@ exports.handler = async (event) => {
         }
         const roster = await sql`
             select u.id as user_id, u.full_name, u.email, u.phone, ce.status, ce.tier, ce.enrolled_at,
-                   ce.certificate_no, ce.certificate_name
+                   ce.certificate_no, ce.certificate_name,
+                   exists(select 1 from bootcamp_registrations r
+                          where lower(r.email) = lower(u.email) and r.offering_slug = ${cohort.course_slug}) as has_booking
             from cohort_enrollments ce join users u on u.id = ce.user_id
             where ce.cohort_id = ${qs.id}
             order by ce.enrolled_at desc

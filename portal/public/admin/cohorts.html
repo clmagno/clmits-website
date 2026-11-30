@@ -209,6 +209,32 @@
                 : '<span class="rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-black text-gray-500">Removed</span>';
         }
 
+        // Payment plan for a student added directly (no clmits.com booking):
+        // admin-offline-booking.js creates the booking with these terms.
+        function payRowHtml(r, cohortId) {
+            const input = 'rounded-lg border border-gray-300 px-2 py-1.5 text-xs outline-none focus:border-ink';
+            return `
+                <tr class="payRow hidden" data-pay-row="${r.user_id}">
+                    <td colspan="7" class="bg-amber-50 px-3 py-3">
+                        <form data-pay-form data-user-id="${r.user_id}" data-cohort-id="${cohortId}" data-tier="${r.tier}" class="grid gap-2 sm:grid-cols-6">
+                            <p class="text-[11px] font-black uppercase tracking-wide text-amber-800 sm:col-span-6">Payment plan for ${escapeHtml(r.full_name || r.email)} &mdash; e.g. a special discount agreed in person</p>
+                            <label class="text-[11px] font-bold text-gray-600">Down payment (₱)<input name="dp" type="number" min="1" step="1" required class="mt-1 w-full ${input}"></label>
+                            <label class="text-[11px] font-bold text-gray-600">Remaining balance (₱)<input name="balance" type="number" min="0" step="1" required value="0" class="mt-1 w-full ${input}"></label>
+                            <label class="text-[11px] font-bold text-gray-600">No. of installments<input name="count" type="number" min="0" max="12" step="1" required value="0" class="mt-1 w-full ${input}"></label>
+                            <label class="text-[11px] font-bold text-gray-600">Monthly (₱)<input name="monthly" type="number" min="0" step="1" value="0" class="mt-1 w-full ${input}"></label>
+                            <label class="text-[11px] font-bold text-gray-600">First due date<input name="firstDue" type="date" class="mt-1 w-full ${input}"></label>
+                            <label class="flex items-end gap-1.5 pb-2 text-xs font-bold text-gray-700"><input name="dpReceived" type="checkbox" checked class="h-4 w-4"> DP received</label>
+                            <input name="note" maxlength="300" placeholder="Note (e.g. Special discount: ₱23,000 total)" class="${input} sm:col-span-4">
+                            <div class="flex items-center gap-2 sm:col-span-2">
+                                <button type="submit" class="rounded-lg bg-ink px-3 py-1.5 text-xs font-black text-white hover:brightness-110 disabled:opacity-60">Save Payment Plan</button>
+                                <button type="button" data-cancel-pay class="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-bold">Cancel</button>
+                            </div>
+                            <p data-pay-result class="text-xs font-bold sm:col-span-6"></p>
+                        </form>
+                    </td>
+                </tr>`;
+        }
+
         function editRowHtml(r, cohortId) {
             return `
                 <tr class="editRow hidden" data-edit-row="${r.user_id}">
@@ -253,8 +279,12 @@
                         <button type="button" data-toggle-edit data-user-id="${r.user_id}" class="text-xs font-bold text-signal hover:underline">Edit</button>
                         &middot;
                         <button type="button" data-resend data-user-id="${r.user_id}" data-cohort-id="${cohortId}" class="text-xs font-bold text-signal hover:underline">Resend</button>
+                        &middot;
+                        ${r.has_booking
+                            ? `<a href="bootcamp-registrations.html?q=${encodeURIComponent(r.email)}" class="text-xs font-bold text-signal hover:underline">Payment</a>`
+                            : `<button type="button" data-toggle-pay data-user-id="${r.user_id}" class="text-xs font-bold text-amber-700 hover:underline">Set up payment</button>`}
                     </td>
-                </tr>${editRowHtml(r, cohortId)}`).join('');
+                </tr>${editRowHtml(r, cohortId)}${r.has_booking ? '' : payRowHtml(r, cohortId)}`).join('');
             return `
                 <table class="w-full text-left text-sm">
                     <thead class="text-xs font-black uppercase text-gray-500"><tr><th class="px-3 py-1">Name</th><th class="px-3 py-1">Email</th><th class="px-3 py-1">Phone</th><th class="px-3 py-1">Tier</th><th class="px-3 py-1">Status</th><th class="px-3 py-1"></th><th class="px-3 py-1"></th></tr></thead>
@@ -394,6 +424,58 @@
                     if (sOk && !sData.emailSent && sData.tempPassword) {
                         alert(`Email failed to send. New temp password: ${sData.tempPassword}`);
                     }
+                });
+            });
+
+            slot.querySelectorAll('[data-toggle-pay]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const row = slot.querySelector(`[data-pay-row="${btn.dataset.userId}"]`);
+                    if (row) row.classList.toggle('hidden');
+                });
+            });
+            slot.querySelectorAll('[data-cancel-pay]').forEach((btn) => {
+                btn.addEventListener('click', () => btn.closest('tr.payRow').classList.add('hidden'));
+            });
+            slot.querySelectorAll('[data-pay-form]').forEach((form) => {
+                // Changing the balance or count re-splits it into equal months (editable after).
+                form.addEventListener('input', (e) => {
+                    if (e.target.name !== 'balance' && e.target.name !== 'count') return;
+                    const balance = Number(form.balance.value || 0);
+                    const count = Number(form.count.value || 0);
+                    form.monthly.value = count > 0 && balance > 0 ? Math.floor(balance / count) : 0;
+                });
+                form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const resultEl = form.querySelector('[data-pay-result]');
+                    const btn = form.querySelector('button[type="submit"]');
+                    const peso = (v) => Math.round(Number(v || 0) * 100);
+                    btn.disabled = true;
+                    resultEl.textContent = 'Saving…';
+                    resultEl.className = 'text-xs font-bold text-gray-500 sm:col-span-6';
+                    const { ok: pOk, data: pData } = await apiFetch('admin-offline-booking', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            userId: form.dataset.userId,
+                            cohortId: form.dataset.cohortId,
+                            tier: form.dataset.tier,
+                            plan: {
+                                downPaymentCentavos: peso(form.dp.value),
+                                dpReceived: form.dpReceived.checked,
+                                balanceCentavos: peso(form.balance.value),
+                                installmentCount: Number(form.count.value || 0),
+                                monthlyCentavos: peso(form.monthly.value),
+                                firstDueDate: form.firstDue.value || null,
+                                note: form.note.value
+                            }
+                        })
+                    });
+                    btn.disabled = false;
+                    if (!pOk) {
+                        resultEl.textContent = (pData && pData.error) || 'Could not save the payment plan.';
+                        resultEl.className = 'text-xs font-bold text-red-600 sm:col-span-6';
+                        return;
+                    }
+                    await loadCohortDetail(cohortId, slot);
                 });
             });
 

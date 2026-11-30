@@ -1008,6 +1008,9 @@
                 document.getElementById('emptyState').classList.toggle('hidden', visibleCount > 0);
             }
             searchInput.addEventListener('input', applyFilter);
+            // ?q=<email> (the roster's "Payment" link) opens straight to that student.
+            const preQ = new URLSearchParams(location.search).get('q');
+            if (preQ) { searchInput.value = preQ; applyFilter(); }
             offeringFilter.addEventListener('change', applyFilter);
             paidOnlyFilter.addEventListener('change', applyFilter);
             unpaidOnlyFilter.addEventListener('change', applyFilter);

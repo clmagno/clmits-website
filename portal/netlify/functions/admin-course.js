@@ -29,7 +29,8 @@ exports.handler = async (event) => {
         // actually saved regardless of free-preview status.
         const modules = await sql`
             select m.id, m.position, m.title, m.description, m.video_url, m.reading_content, m.is_free_preview,
-                exists(select 1 from quizzes q where q.module_id = m.id) as has_quiz
+                exists(select 1 from quizzes q where q.module_id = m.id) as has_quiz,
+                (select count(*)::int from module_resources r where r.module_id = m.id) as file_count
             from modules m
             where m.course_id = ${course.id}
             order by m.position

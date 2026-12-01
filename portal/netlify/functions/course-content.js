@@ -59,10 +59,24 @@ exports.handler = async (event) => {
         }
     }
 
+    // Attached files (module_resources), listed only for unlocked modules.
+    const resourceRows = await sql`
+        select r.id, r.module_id, r.kind, r.title, r.filename
+        from module_resources r join modules m on m.id = r.module_id
+        where m.course_id = ${course.id}
+        order by r.position, r.created_at
+    `;
+    const resourcesByModule = new Map();
+    for (const r of resourceRows) {
+        if (!resourcesByModule.has(r.module_id)) resourcesByModule.set(r.module_id, []);
+        resourcesByModule.get(r.module_id).push({ id: r.id, kind: r.kind, title: r.title, filename: r.filename });
+    }
+
     const payload = modules.map((m) => {
         const unlocked = m.is_free_preview || enrolled;
         const attempt = unlocked && m.quiz_id ? latestAttemptByQuiz.get(m.quiz_id) : null;
         return {
+            id: m.id,
             position: m.position,
             title: m.title,
             description: m.description,
@@ -72,6 +86,8 @@ exports.handler = async (event) => {
             // Never send video/reading/quiz presence for a module the caller hasn't unlocked.
             video_url: unlocked ? m.video_url : null,
             reading_content: unlocked ? m.reading_content : null,
+            resources: unlocked ? (resourcesByModule.get(m.id) || []) : [],
+            resourceCount: (resourcesByModule.get(m.id) || []).length,
             lastQuizScore: attempt ? attempt.score : null,
             lastQuizTotal: attempt ? attempt.total : null
         };

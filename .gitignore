@@ -1,0 +1,4 @@
+# Course source material (paid slides, answer keys). This repo is published
+# as clmits.com, so never commit it -- it reaches learners through the portal
+# (portal/tools/import-sql-foundations.js), behind their access check.
+project passive/

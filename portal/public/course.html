@@ -82,6 +82,12 @@
                         <button type="button" id="completeBtn" class="mt-5 inline-flex items-center justify-center rounded-lg bg-white px-5 py-3 text-sm font-black text-ink transition hover:-translate-y-0.5 sm:mt-0"></button>
                     </div>
 
+                    <div id="filesCard" class="hidden rounded-xl border border-line bg-white p-6 shadow-[0_5px_0_rgba(0,0,0,0.08)] sm:p-8">
+                        <h4 class="text-xs font-black uppercase tracking-wide text-gray-500">Slides &amp; Files</h4>
+                        <div id="filesList" class="mt-4 grid gap-3 sm:grid-cols-2"></div>
+                        <p class="mt-4 text-xs text-gray-500">Slides open in a new tab: use <b>&rarr;</b> / <b>Space</b> to go forward, <b>&larr;</b> to go back, and <b>N</b> to show the speaker notes. Practice files (.sql) open in DBeaver.</p>
+                    </div>
+
                     <div id="readingCard" class="hidden rounded-xl border border-line bg-white p-6 shadow-[0_5px_0_rgba(0,0,0,0.08)] sm:p-8">
                         <h4 class="text-xs font-black uppercase tracking-wide text-gray-500">Companion Reading</h4>
                         <div id="readingContent" class="prose prose-sm mt-4 max-w-none leading-7 text-gray-800"></div>
@@ -143,8 +149,36 @@
                 </button>`;
         }
 
+        // Module files (module_resources) -- served by module-resource.js,
+        // which checks access again on every open/download.
+        const FILE_KINDS = {
+            slides: { icon: '🖥️', action: 'Open slides' },
+            sql: { icon: '🗄️', action: 'Download .sql' },
+            file: { icon: '📄', action: 'Open / download' },
+            link: { icon: '🔗', action: 'Open link' }
+        };
+        function renderFiles(m) {
+            const card = document.getElementById('filesCard');
+            const files = m.resources || [];
+            if (!files.length) { card.classList.add('hidden'); return; }
+            const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            document.getElementById('filesList').innerHTML = files.map((f) => {
+                const k = FILE_KINDS[f.kind] || FILE_KINDS.file;
+                const href = `/.netlify/functions/module-resource?id=${encodeURIComponent(f.id)}`;
+                return `
+                    <a href="${href}" ${f.kind === 'sql' ? '' : 'target="_blank" rel="noopener"'} class="flex items-center gap-3 rounded-lg border border-line p-3 hover:border-ink">
+                        <span class="text-2xl">${k.icon}</span>
+                        <span class="min-w-0">
+                            <span class="block text-sm font-bold leading-snug">${esc(f.title)}</span>
+                            <span class="block text-xs font-bold text-signal">${k.action} &rarr;</span>
+                        </span>
+                    </a>`;
+            }).join('');
+            card.classList.remove('hidden');
+        }
+
         function hasContent(m) {
-            return Boolean(m.video_url || m.reading_content || m.hasQuiz);
+            return Boolean(m.video_url || m.reading_content || m.hasQuiz || (m.resources && m.resources.length));
         }
 
         (async () => {
@@ -204,6 +238,7 @@
                     document.getElementById('activeModuleCard').classList.add('hidden');
                     readingCard.classList.add('hidden');
                     quizCard.classList.add('hidden');
+                    document.getElementById('filesCard').classList.add('hidden');
                     return;
                 }
 
@@ -220,6 +255,8 @@
 
                 document.getElementById('activeModuleCard').classList.remove('hidden');
                 completeBtn.textContent = active.completed ? 'Mark Incomplete' : 'Mark Complete';
+
+                renderFiles(active);
 
                 if (active.reading_content) {
                     document.getElementById('readingContent').innerHTML = window.marked

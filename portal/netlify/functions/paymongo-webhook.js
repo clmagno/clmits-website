@@ -3,6 +3,7 @@ const { verifyWebhookSignature } = require('./_lib/paymongo');
 const { getBook } = require('./_lib/bookPricing');
 const { bookPurchaseEmail } = require('./_lib/emailTemplates');
 const { sendMail } = require('./_lib/email');
+const { notifyAdmins } = require('./_lib/adminNotify');
 
 // NOTE: PayMongo's exact event payload shape for checkout sessions isn't something
 // I could verify from official docs at build time. This handler is written against
@@ -66,6 +67,13 @@ exports.handler = async (event) => {
             set subscription_until = greatest(coalesce(subscription_until, now()), now()) + (${paidRow.period_days} || ' days')::interval
             where id = ${paidRow.user_id}
         `;
+        const [subUser] = await sql`select full_name, email from users where id = ${paidRow.user_id}`;
+        await notifyAdmins(sql, {
+            kind: 'payment',
+            title: `Subscription paid: ${(subUser && subUser.full_name) || 'a student'}`,
+            body: `${subUser ? subUser.email : ''} · ${paidRow.period_days} days of access`,
+            link: '/admin/students.html'
+        });
         return { statusCode: 200, body: 'OK' };
     }
 
@@ -77,10 +85,16 @@ exports.handler = async (event) => {
         where (paymongo_checkout_session_id = ${checkoutSessionId}
                or ${checkoutSessionId} = any(previous_checkout_session_ids))
           and status = 'pending'
-        returning id
+        returning id, full_name, email, tier_label, amount_centavos
     `;
 
     if (paidRegistration) {
+        await notifyAdmins(sql, {
+            kind: 'payment',
+            title: `Registration paid: ${paidRegistration.full_name}`,
+            body: `${paidRegistration.tier_label} · ₱${(paidRegistration.amount_centavos / 100).toLocaleString('en-US')} · ${paidRegistration.email}`,
+            link: '/admin/bootcamp-registrations.html'
+        });
         return { statusCode: 200, body: 'OK' };
     }
 
@@ -95,6 +109,12 @@ exports.handler = async (event) => {
     `;
 
     if (paidInstallment) {
+        await notifyAdmins(sql, {
+            kind: 'payment',
+            title: 'Installment paid online',
+            body: 'A bootcamp installment was paid through PayMongo.',
+            link: '/admin/bootcamp-registrations.html'
+        });
         return { statusCode: 200, body: 'OK' };
     }
 
@@ -121,6 +141,12 @@ exports.handler = async (event) => {
             // is even configured yet) isn't required for the sale to count.
             console.error('Failed to send book purchase email', err);
         }
+        await notifyAdmins(sql, {
+            kind: 'payment',
+            title: `Book purchased: ${paidBook.full_name}`,
+            body: `${book.title} · ${paidBook.email}`,
+            link: '/admin/overview.html'
+        });
         return { statusCode: 200, body: 'OK' };
     }
 

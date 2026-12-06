@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const { getDb } = require('./_lib/db');
 const { signSessionCookie } = require('./_lib/auth');
+const { notifyAdmins } = require('./_lib/adminNotify');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -62,6 +63,13 @@ exports.handler = async (event) => {
         values (${email}, ${passwordHash}, ${fullName})
         returning id, email
     `;
+
+    await notifyAdmins(sql, {
+        kind: 'signup',
+        title: `New student account: ${fullName}`,
+        body: email,
+        link: '/admin/students.html'
+    });
 
     // Signing up is free and just creates the account -- it unlocks the Module 1
     // free preview on any course, but full access requires an active subscription

@@ -428,4 +428,26 @@ function alumniAddedEmail({ fullName, programTitle, cohortName, portalUrl }) {
     };
 }
 
-module.exports = { alumniWelcomeEmail, alumniAddedEmail, submissionReviewedEmail, plainTextEmailHtml, paymentReminderText, reservationReceivedEmail, welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };
+// "Forgot password?" answered by an admin (admin-password-resets.js).
+function passwordResetEmail({ fullName, email, tempPassword, portalUrl }) {
+    return {
+        subject: 'Your new CL Magno I.T. Solutions portal password',
+        html: `
+    <meta charset="UTF-8">
+    <div style="${BASE_STYLE}">
+        <p>Hi ${escapeHtml(firstNameOf(fullName))},</p>
+        <p>We got your request to reset your portal password. Here's a temporary one:</p>
+        <div style="margin:20px 0;padding:16px;border:1px solid #ddd;border-radius:8px;background:#f7f7f7;">
+            <p style="margin:0;"><strong>Sign in:</strong> <a href="${escapeHtml(portalUrl)}/login.html">${escapeHtml(portalUrl)}/login.html</a></p>
+            <p style="margin:6px 0 0 0;"><strong>Email:</strong> ${escapeHtml(email)}</p>
+            <p style="margin:6px 0 0 0;"><strong>Temporary password:</strong> <code style="font-size:16px;">${escapeHtml(tempPassword)}</code></p>
+            <p style="margin:10px 0 0 0;font-size:13px;color:#555;">You'll be asked to set your own password right after signing in.</p>
+        </div>
+        <p>Didn't ask for this? Reply to this email and let us know.</p>
+        <p style="margin-top:24px;">Best regards,</p>
+        <p style="margin:0;"><strong>CL Magno I.T. Solutions</strong></p>
+    </div>`
+    };
+}
+
+module.exports = { passwordResetEmail, alumniWelcomeEmail, alumniAddedEmail, submissionReviewedEmail, plainTextEmailHtml, paymentReminderText, reservationReceivedEmail, welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };

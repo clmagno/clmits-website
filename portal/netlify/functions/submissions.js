@@ -1,6 +1,7 @@
 const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { dueDate, normalizeUrl, gradeSummary } = require('./_lib/activities');
+const { notifyAdmins } = require('./_lib/adminNotify');
 
 // Self-scoped, like comments.js: a student only ever sees and submits work
 // for their own active cohort. Graders use admin-submissions.js.
@@ -66,7 +67,7 @@ exports.handler = async (event) => {
 
         // The activity must belong to this student's own course.
         const [activity] = await sql`
-            select id from activities where id = ${activityId} and course_id = ${cohort.course_id}
+            select id, title from activities where id = ${activityId} and course_id = ${cohort.course_id}
         `;
         if (!activity) {
             return { statusCode: 404, body: JSON.stringify({ error: 'Activity not found.' }) };
@@ -85,6 +86,14 @@ exports.handler = async (event) => {
         if (!saved) {
             return { statusCode: 409, body: JSON.stringify({ error: 'This activity is already graded. Message your instructor if you need to resubmit.' }) };
         }
+
+        const [student] = await sql`select full_name, email from users where id = ${sessionUser.id}`;
+        await notifyAdmins(sql, {
+            kind: 'submission',
+            title: `Submission to grade: ${(student && student.full_name) || sessionUser.email}`,
+            body: `${activity.title}\n${url}${notes ? `\n${notes}` : ''}`,
+            link: '/admin/grades.html'
+        });
 
         return {
             statusCode: 200,

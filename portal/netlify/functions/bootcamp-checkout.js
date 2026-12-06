@@ -6,6 +6,7 @@ const { sendMail } = require('./_lib/email');
 const { getTier, resolveOffering } = require('./_lib/bootcampPricing');
 const { getOfferingSlots } = require('./_lib/slots');
 const { getPricingOverride } = require('./_lib/pricingOverrides');
+const { notifyAdmins } = require('./_lib/adminNotify');
 
 // Called cross-origin from clmits.com (a separate static site/domain), not
 // from a portal.clmits.com page -- unlike every other function here, this
@@ -99,6 +100,12 @@ exports.handler = async (event) => {
     }
 
     const reference = paymentReference(registration.id);
+    await notifyAdmins(sql, {
+        kind: 'registration',
+        title: `New registration: ${fullName}`,
+        body: `${tier.offeringTitle} · ${tier.label}\nDue now: ₱${(firstInstallment.amountCentavos / 100).toLocaleString('en-US')} · Ref ${reference}\n${email}${phone ? ` · ${phone}` : ''}`,
+        link: '/admin/bootcamp-registrations.html'
+    });
     let emailSent = false;
     try {
         const { subject, html } = reservationReceivedEmail({

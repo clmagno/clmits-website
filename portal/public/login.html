@@ -40,7 +40,10 @@
                     <input type="email" id="email" name="email" autocomplete="email" required class="block w-full rounded-xl border border-gray-300 bg-paper px-4 py-3 text-sm outline-none transition focus:border-ink focus:bg-white focus:ring-4 focus:ring-black/5" placeholder="you@email.com">
                 </div>
                 <div>
-                    <label for="password" class="mb-2 block text-sm font-black">Password</label>
+                    <div class="mb-2 flex items-baseline justify-between">
+                        <label for="password" class="block text-sm font-black">Password</label>
+                        <a href="forgot-password.html" id="forgotLink" class="text-xs font-bold text-gray-500 hover:text-signal">Forgot password?</a>
+                    </div>
                     <input type="password" id="password" name="password" autocomplete="current-password" required class="block w-full rounded-xl border border-gray-300 bg-paper px-4 py-3 text-sm outline-none transition focus:border-ink focus:bg-white focus:ring-4 focus:ring-black/5" placeholder="Your password">
                 </div>
 
@@ -59,6 +62,11 @@
 
     <script src="js/portal.js"></script>
     <script>
+        // Carry the typed email over to the forgot-password form.
+        document.getElementById('forgotLink').addEventListener('click', (e) => {
+            const email = document.getElementById('email').value.trim();
+            if (email) e.currentTarget.href = `forgot-password.html?email=${encodeURIComponent(email)}`;
+        });
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const errorEl = document.getElementById('formError');

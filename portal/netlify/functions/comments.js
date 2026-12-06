@@ -1,5 +1,6 @@
 const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
+const { notifyAdmins } = require('./_lib/adminNotify');
 
 // Self-scoped: a learner can only ever read/post to their own thread. No
 // userId parameter accepted here -- that's what admin-comments.js is for.
@@ -38,6 +39,16 @@ exports.handler = async (event) => {
             values (${sessionUser.id}, ${sessionUser.id}, ${text})
             returning id, body, created_at
         `;
+        // Only a student writing in their own thread is news for the admins.
+        const [author] = await sql`select full_name, role from users where id = ${sessionUser.id}`;
+        if (author && author.role === 'student') {
+            await notifyAdmins(sql, {
+                kind: 'comment',
+                title: `New comment from ${author.full_name || sessionUser.email}`,
+                body: text,
+                link: `/admin/student-comments.html?userId=${encodeURIComponent(sessionUser.id)}`
+            });
+        }
         return { statusCode: 201, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ comment }) };
     }
 

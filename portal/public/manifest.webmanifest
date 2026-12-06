@@ -1,0 +1,12 @@
+{
+  "name": "CL Magno Admin",
+  "short_name": "CLMITS Admin",
+  "start_url": "/admin/notifications.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f7f7",
+  "theme_color": "#050505",
+  "icons": [
+    { "src": "/img/notify-icon.png", "sizes": "192x192", "type": "image/png" }
+  ]
+}

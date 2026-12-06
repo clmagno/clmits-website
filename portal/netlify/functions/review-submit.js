@@ -1,6 +1,7 @@
 const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { PROGRAMS, MAX_PHOTOS, parsePhoto } = require('./_lib/reviews');
+const { notifyAdmins } = require('./_lib/adminNotify');
 
 // Public review form (review.html). Works with or without a login:
 //   - from a link on Messenger: anyone can submit; program/batch typed in
@@ -107,6 +108,13 @@ exports.handler = async (event) => {
             values (${review.id}, ${i + 1}, ${photos[i].contentType}, ${photos[i].base64})
         `;
     }
+
+    await notifyAdmins(sql, {
+        kind: 'review',
+        title: `Review to approve: ${fullName} · ${'★'.repeat(rating)}`,
+        body: `${program}${batch ? ` (${batch})` : ''}${photos.length ? ` · ${photos.length} photo${photos.length > 1 ? 's' : ''}` : ''}\n“${comment}”`,
+        link: '/admin/reviews.html'
+    });
 
     return json(201, { ok: true });
 };

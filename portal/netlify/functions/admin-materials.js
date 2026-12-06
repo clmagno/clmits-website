@@ -41,7 +41,7 @@ exports.handler = async (event) => {
         const [cohort] = await sql`select id, start_date, duration_weeks from cohorts where id = ${qs.cohortId || null}`;
         if (!cohort) return json(404, { error: 'Cohort not found.' });
         const materials = await sql`
-            select id, week, kind, title, url, created_at
+            select id, week, kind, title, url, created_at, (drive_file_id is not null) as from_drive
             from cohort_materials where cohort_id = ${cohort.id}
             order by week nulls first, created_at
         `;
@@ -53,7 +53,11 @@ exports.handler = async (event) => {
 
     if (event.httpMethod === 'DELETE') {
         if (!qs.id) return json(400, { error: 'Missing id.' });
-        await sql`delete from cohort_materials where id = ${qs.id}`;
+        // A synced Drive file deleted here stays hidden: the next sync won't re-add it.
+        const [gone] = await sql`delete from cohort_materials where id = ${qs.id} returning cohort_id, drive_file_id`;
+        if (gone && gone.drive_file_id) {
+            await sql`insert into drive_sync_ignored (cohort_id, drive_file_id) values (${gone.cohort_id}, ${gone.drive_file_id}) on conflict do nothing`;
+        }
         return json(200, { ok: true });
     }
 

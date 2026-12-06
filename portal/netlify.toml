@@ -13,3 +13,7 @@
 # Job Hunt importer: daily at 22:00 UTC = 6:00 AM Manila (jobs-ingest.js).
 [functions."jobs-ingest"]
   schedule = "0 22 * * *"
+
+# Class materials auto-sync from each cohort's dedicated Drive folder (drive-sync-scheduled.js).
+[functions."drive-sync-scheduled"]
+  schedule = "0 * * * *"

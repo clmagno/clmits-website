@@ -1,0 +1,146 @@
+const { toDateString } = require('./dates');
+
+// Mirrors a dedicated Google Drive folder into a cohort's class materials.
+// Reads the folder with an API key (GOOGLE_API_KEY, Drive API enabled), so the
+// folder must be shared "Anyone with the link: Viewer" -- which students need
+// anyway for the recordings to play inside the portal. Nothing is written to Drive.
+//   - new files become materials (week from the class date, kind from the file type)
+//   - files removed from the folder disappear from the portal
+//   - existing materials are never edited, so titles/weeks fixed by hand stay
+//   - files an admin deleted in the portal stay hidden (drive_sync_ignored)
+const API = 'https://www.googleapis.com/drive/v3/files';
+const FOLDER = 'application/vnd.google-apps.folder';
+const MAX_DEPTH = 3;
+
+function folderIdFrom(input) {
+    const s = String(input || '').trim();
+    if (!s) return null;
+    const m = /\/folders\/([A-Za-z0-9_-]{10,})/.exec(s) || /[?&]id=([A-Za-z0-9_-]{10,})/.exec(s);
+    if (m) return m[1];
+    return /^[A-Za-z0-9_-]{10,}$/.test(s) ? s : null;
+}
+
+async function listChildren(folderId, key) {
+    const out = [];
+    let pageToken = '';
+    do {
+        const params = new URLSearchParams({
+            q: `'${folderId}' in parents and trashed = false`,
+            fields: 'nextPageToken, files(id, name, mimeType, createdTime, webViewLink)',
+            pageSize: '200',
+            supportsAllDrives: 'true',
+            includeItemsFromAllDrives: 'true',
+            key
+        });
+        if (pageToken) params.set('pageToken', pageToken);
+        const res = await fetch(`${API}?${params}`);
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            const msg = (json.error && json.error.message) || `HTTP ${res.status}`;
+            const err = new Error(res.status === 404 || res.status === 403
+                ? `Can't read the folder (${msg}). Share it as "Anyone with the link: Viewer" and check GOOGLE_API_KEY.`
+                : `Google Drive error: ${msg}`);
+            err.statusCode = res.status;
+            throw err;
+        }
+        out.push(...(json.files || []));
+        pageToken = json.nextPageToken || '';
+    } while (pageToken);
+    return out;
+}
+
+// Every file under the folder (subfolders included, up to MAX_DEPTH levels).
+async function listTree(folderId, key, depth = 0) {
+    const files = [];
+    for (const f of await listChildren(folderId, key)) {
+        if (f.mimeType === FOLDER) {
+            if (depth < MAX_DEPTH) files.push(...await listTree(f.id, key, depth + 1));
+        } else {
+            files.push(f);
+        }
+    }
+    return files;
+}
+
+const SLIDES = /^(application\/pdf|application\/vnd\.google-apps\.presentation|application\/vnd\.openxmlformats-officedocument\.presentationml\.presentation|application\/vnd\.ms-powerpoint)$/;
+const CODE_EXT = /\.(py|sql|ipynb|js|ts|sh|zip|json|csv|r|java|scala|yaml|yml|tf)$/i;
+
+function kindFor(f) {
+    if (/^video\//.test(f.mimeType)) return 'recording';
+    if (SLIDES.test(f.mimeType)) return 'slides';
+    if (CODE_EXT.test(f.name) || /zip|python|x-ipynb/.test(f.mimeType)) return 'code';
+    return 'link';
+}
+
+// When the class happened, as a Manila wall-clock time { ymd, hm }.
+// Google Meet names recordings "<meeting> - 2026/12/05 12:55 PST - Recording"
+// (PST here is Philippine time), which is the real start; otherwise use the
+// upload time.
+function whenFor(f) {
+    const m = /(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})/.exec(f.name);
+    if (m) return { ymd: `${m[1]}-${m[2]}-${m[3]}`, hm: [Number(m[4]), Number(m[5])] };
+    const manila = new Date(new Date(f.createdTime).getTime() + 8 * 3600 * 1000);
+    return { ymd: manila.toISOString().slice(0, 10), hm: [manila.getUTCHours(), manila.getUTCMinutes()] };
+}
+
+function weekFor(ymd, cohortStart) {
+    const [y1, m1, d1] = toDateString(cohortStart).split('-').map(Number);
+    const [y2, m2, d2] = ymd.split('-').map(Number);
+    const days = Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
+    return days < 0 ? null : Math.floor(days / 7) + 1;
+}
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function titleFor(f, kind, when) {
+    if (kind === 'recording') {
+        const [y, m, d] = when.ymd.split('-').map(Number);
+        const dow = DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+        const [h, mi] = when.hm;
+        const time = `${((h + 11) % 12) + 1}:${String(mi).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+        return `Session recording · ${dow}, ${MONTHS[m - 1]} ${d} · ${time}`;
+    }
+    return f.name.replace(/\.[A-Za-z0-9]{1,5}$/, '').slice(0, 200) || 'File';
+}
+
+function urlFor(f) {
+    if (/^application\/vnd\.google-apps\./.test(f.mimeType) && f.webViewLink) return f.webViewLink;
+    return `https://drive.google.com/file/d/${f.id}/view`;
+}
+
+// cohort: { id, start_date, sync_folder_id }. Returns { added, removed, total }.
+async function syncCohort(sql, cohort, key = process.env.GOOGLE_API_KEY) {
+    try {
+        if (!key) throw new Error('GOOGLE_API_KEY is not set on the server.');
+        if (!cohort.sync_folder_id) throw new Error('No sync folder set for this cohort.');
+        const files = await listTree(cohort.sync_folder_id, key);
+        const ids = new Set(files.map((f) => f.id));
+        const existing = await sql`select id, drive_file_id from cohort_materials where cohort_id = ${cohort.id} and drive_file_id is not null`;
+        const ignored = new Set((await sql`select drive_file_id from drive_sync_ignored where cohort_id = ${cohort.id}`).map((r) => r.drive_file_id));
+        const have = new Set(existing.map((r) => r.drive_file_id));
+
+        let added = 0;
+        for (const f of files) {
+            if (have.has(f.id) || ignored.has(f.id)) continue;
+            const kind = kindFor(f);
+            const when = whenFor(f);
+            await sql`
+                insert into cohort_materials (cohort_id, week, kind, title, url, drive_file_id)
+                values (${cohort.id}, ${weekFor(when.ymd, cohort.start_date)}, ${kind}, ${titleFor(f, kind, when)}, ${urlFor(f)}, ${f.id})
+                on conflict do nothing
+            `;
+            added += 1;
+        }
+        const gone = existing.filter((r) => !ids.has(r.drive_file_id));
+        for (const r of gone) await sql`delete from cohort_materials where id = ${r.id}`;
+
+        await sql`update cohorts set drive_synced_at = now(), drive_sync_error = null where id = ${cohort.id}`;
+        return { ok: true, added, removed: gone.length, total: files.length };
+    } catch (err) {
+        await sql`update cohorts set drive_synced_at = now(), drive_sync_error = ${String(err.message).slice(0, 500)} where id = ${cohort.id}`;
+        return { ok: false, error: err.message, added: 0, removed: 0 };
+    }
+}
+
+module.exports = { syncCohort, folderIdFrom, kindFor, whenFor, weekFor, titleFor, urlFor };

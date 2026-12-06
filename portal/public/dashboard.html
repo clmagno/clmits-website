@@ -87,7 +87,7 @@
                     <div id="materialsSection" class="hidden rounded-xl border border-line bg-white p-6">
                         <h3 class="text-lg font-black">Class Materials</h3>
                         <p class="mt-1 text-xs text-gray-500">Session recordings, slides, and sample code for each week.</p>
-                        <p id="materialsDriveNote" class="mt-2 hidden rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900">🔒 Class recordings are private to your batch. They play when your browser is signed in to Google as <b data-google-email></b>. Use a different Google account? Set it on your <a href="account.html" class="font-bold underline">Account</a> page.</p>
+                        <p id="materialsDriveNote" class="mt-2 hidden rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900">🔒 Class recordings are private to your batch and open in Google Drive. Sign in to Google as <b data-google-email></b> to watch them. Use a different Google account? Set it on your <a href="account.html" class="font-bold underline">Account</a> page.</p>
                         <div id="materialsGeneral" class="mt-4 hidden"></div>
                         <div id="materialsWeeks" class="mt-4 space-y-2"></div>
                     </div>
@@ -176,7 +176,18 @@
 
         // Recordings are embedded only when the server returned an embed_url
         // (YouTube or Google Drive); the iframe loads on click.
+        // Private Drive recordings open in Google Drive (a new tab): browsers block
+        // Google's sign-in inside embedded frames, so they can't play in the page.
+        const isDriveVideo = (m) => m.kind === 'recording' && m.embed_url && m.embed_url.includes('drive.google.com');
         function materialItem(m) {
+            if (isDriveVideo(m)) {
+                return `
+                    <a href="${escapeAttr(m.url)}" target="_blank" rel="noopener" class="flex w-full items-center gap-3 rounded-lg bg-ink px-4 py-3 text-left text-sm font-black text-white hover:brightness-125">
+                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-ink">▶</span>
+                        <span>${escapeHtml(m.title)}</span>
+                        <span class="ml-auto text-xs font-bold text-white/60">Watch in Google Drive ↗</span>
+                    </a>`;
+            }
             if (m.kind === 'recording' && m.embed_url) {
                 return `
                     <div class="rounded-lg border border-line">

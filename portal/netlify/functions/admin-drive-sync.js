@@ -3,7 +3,7 @@ const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
 const { syncCohort, folderIdFrom } = require('./_lib/driveSync');
 const { getConnectedAccount } = require('./_lib/googleCalendar');
-const { syncClassAccessQuietly } = require('./_lib/classAccess');
+const { syncClassAccessQuietly, revokeFolderGrants } = require('./_lib/classAccess');
 
 const json = (statusCode, data) => ({ statusCode, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
 
@@ -43,6 +43,14 @@ exports.handler = async (event) => {
         const raw = String(body.folderUrl || '').trim();
         const folderId = raw ? folderIdFrom(raw) : null;
         if (raw && !folderId) return json(400, { error: 'Paste a Google Drive folder link (https://drive.google.com/drive/folders/...).' });
+        if (folderId !== c.sync_folder_id) {
+            // Students lose access to the old folder before the new one is shared.
+            try {
+                await revokeFolderGrants(sql, c.id, c.sync_folder_id);
+            } catch (err) {
+                return json(502, { error: `Couldn't remove students' access to the previous folder, so the folder wasn't changed: ${err.message}` });
+            }
+        }
         await sql`update cohorts set sync_folder_id = ${folderId}, drive_sync_error = null where id = ${c.id}`;
         c = await load(c.id);
         if (!folderId) return json(200, { ...status(c), result: null });

@@ -181,6 +181,33 @@ async function loadCohort(sql, cohortId) {
     return c || null;
 }
 
+// The sync folder is changing: take back every viewer permission the portal
+// added on the OLD folder (students must not keep access to it), and forget
+// them so the next sync grants the new folder. Throws if Google refuses, so
+// the caller doesn't switch folders while old access is still open.
+async function revokeFolderGrants(sql, cohortId, oldFolderId) {
+    const grants = await sql`select email, drive_permission_id from cohort_access_grants where cohort_id = ${cohortId}`;
+    if (!grants.length) return 0;
+    if (!oldFolderId || !(await getConnectedAccount())) {
+        await sql`delete from cohort_access_grants where cohort_id = ${cohortId}`;
+        return 0;
+    }
+    const token = await getAccessToken();
+    let revoked = 0;
+    for (const g of grants) {
+        if (g.drive_permission_id) {
+            try {
+                await gfetch(token, `${DRIVE}/${oldFolderId}/permissions/${g.drive_permission_id}?supportsAllDrives=true`, { method: 'DELETE' });
+                revoked += 1;
+            } catch (err) {
+                if (err.statusCode !== 404) throw err; // already gone is fine
+            }
+        }
+        await sql`delete from cohort_access_grants where cohort_id = ${cohortId} and email = ${g.email}`;
+    }
+    return revoked;
+}
+
 // For enrollment changes: best effort, never throws (the admin action already succeeded).
 async function syncClassAccessQuietly(sql, cohortId) {
     try {
@@ -193,4 +220,4 @@ async function syncClassAccessQuietly(sql, cohortId) {
     }
 }
 
-module.exports = { syncClassAccess, syncClassAccessQuietly, loadCohort, rosterEmails };
+module.exports = { syncClassAccess, syncClassAccessQuietly, revokeFolderGrants, loadCohort, rosterEmails };

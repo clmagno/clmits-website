@@ -57,6 +57,7 @@ async function listChildren(folderId, auth) {
 async function listTree(folderId, auth, depth = 0) {
     const files = [];
     for (const f of await listChildren(folderId, auth)) {
+        if (hiddenName(f.name)) continue; // _drafts, .git, ~$temp files: never for learners
         if (f.mimeType === FOLDER) {
             if (depth < MAX_DEPTH) files.push(...await listTree(f.id, auth, depth + 1));
         } else {
@@ -66,14 +67,20 @@ async function listTree(folderId, auth, depth = 0) {
     return files;
 }
 
+// Only what learners need: recordings and documents. Loose source/support files
+// (.js .css .py .sql .json .csv .sh ...) are skipped -- zip them, or add them by hand.
+const hiddenName = (name) => /^[._~]/.test(String(name || ''));
 const SLIDES = /^(application\/pdf|application\/vnd\.google-apps\.presentation|application\/vnd\.openxmlformats-officedocument\.presentationml\.presentation|application\/vnd\.ms-powerpoint)$/;
-const CODE_EXT = /\.(py|sql|ipynb|js|ts|sh|zip|json|csv|r|java|scala|yaml|yml|tf)$/i;
+const DOCS = /^(application\/vnd\.google-apps\.(document|spreadsheet)|application\/vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)|application\/msword|application\/vnd\.ms-excel)$/;
+const CODE_PACK = /\.(ipynb|zip)$/i;
 
+// null = not synced.
 function kindFor(f) {
     if (/^video\//.test(f.mimeType)) return 'recording';
     if (SLIDES.test(f.mimeType)) return 'slides';
-    if (CODE_EXT.test(f.name) || /zip|python|x-ipynb/.test(f.mimeType)) return 'code';
-    return 'link';
+    if (CODE_PACK.test(f.name) || /zip|x-ipynb/.test(f.mimeType)) return 'code';
+    if (DOCS.test(f.mimeType)) return 'link';
+    return null;
 }
 
 // When the class happened, as a Manila wall-clock time { ymd, hm }.
@@ -125,7 +132,7 @@ async function syncCohort(sql, cohort, key) {
         if (!cohort.sync_folder_id) throw new Error('No sync folder set for this cohort.');
         const auth = await driveAuth(key);
         if (!auth) throw new Error('Connect Google on the Cohorts page (or set GOOGLE_API_KEY) so the portal can read the folder.');
-        const files = await listTree(cohort.sync_folder_id, auth);
+        const files = (await listTree(cohort.sync_folder_id, auth)).filter((f) => kindFor(f));
         const ids = new Set(files.map((f) => f.id));
         const existing = await sql`select id, drive_file_id from cohort_materials where cohort_id = ${cohort.id} and drive_file_id is not null`;
         const ignored = new Set((await sql`select drive_file_id from drive_sync_ignored where cohort_id = ${cohort.id}`).map((r) => r.drive_file_id));

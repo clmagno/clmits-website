@@ -855,7 +855,7 @@
                             <span class="rounded bg-paper px-1.5 py-0.5 font-black text-gray-600">${MATERIAL_KINDS[m.kind]}</span>
                             <span class="ml-1 font-bold">${escapeHtml(m.title)}</span>
                             ${m.from_drive ? '<span class="ml-1 rounded bg-sky-100 px-1.5 py-0.5 font-black text-sky-700" title="Synced from the Drive folder. Deleting it here hides it for good.">📁 Drive</span>' : ''}
-                            ${m.kind === 'recording' ? (m.embed_url ? '<span class="ml-1 text-emerald-600">&middot; plays in portal</span>' : '<span class="ml-1 text-amber-600">&middot; not a YouTube/Drive link, shown as a link</span>') : ''}
+                            ${m.kind === 'recording' ? (m.embed_url ? (m.embed_url.includes('drive.google.com') ? '<span class="ml-1 text-emerald-600">&middot; opens in Google Drive (private to the batch)</span>' : '<span class="ml-1 text-emerald-600">&middot; plays in portal</span>') : '<span class="ml-1 text-amber-600">&middot; not a YouTube/Drive link, shown as a link</span>') : ''}
                             <a href="${escapeAttr(m.url)}" target="_blank" rel="noopener" class="ml-1 break-all text-signal hover:underline">open</a>
                         </div>
                         <div class="flex gap-2">

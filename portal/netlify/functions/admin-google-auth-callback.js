@@ -31,7 +31,7 @@ exports.handler = async (event) => {
         return {
             statusCode: 400,
             headers: { 'Content-Type': 'text/html' },
-            body: `<p>Could not connect Google Calendar: ${tokenJson.error_description || tokenJson.error || 'no refresh token returned'}.</p>
+            body: `<p>Could not connect Google: ${tokenJson.error_description || tokenJson.error || 'no refresh token returned'}.</p>
                    <p>If you've connected this app before, remove its access under your Google Account → Security → Third-party access, then try again (Google only issues a refresh token on a fresh consent).</p>`
         };
     }

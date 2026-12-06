@@ -1,4 +1,5 @@
 const { getDb } = require('./_lib/db');
+const { syncClassAccessQuietly } = require('./_lib/classAccess');
 const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
 const { normalizeCertNo } = require('./_lib/certificates');
@@ -66,6 +67,8 @@ exports.handler = async (event) => {
         set tier = ${tier}, status = ${status}, certificate_no = ${cert.value}, certificate_name = ${certificateName}
         where user_id = ${userId} and cohort_id = ${cohortId}
     `;
+    // Removed students lose the calendar invite + Drive access; email changes move them.
+    await syncClassAccessQuietly(sql, cohortId);
 
     return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: true }) };
 };

@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
+const { syncClassAccessQuietly } = require('./_lib/classAccess');
 const { generateTempPassword } = require('./_lib/tempPassword');
 const { welcomeEmail, cohortAddedEmail, alumniWelcomeEmail, alumniAddedEmail } = require('./_lib/emailTemplates');
 const { normalizeCertNo, nextCertNo } = require('./_lib/certificates');
@@ -153,6 +154,8 @@ exports.handler = async (event) => {
         on conflict (user_id, cohort_id) do update set status = 'active', tier = ${tier},
             certificate_no = coalesce(${certificateNo}, cohort_enrollments.certificate_no)
     `;
+    // Calendar invite + Drive viewer access right away (the hourly sync is the safety net).
+    await syncClassAccessQuietly(sql, cohortId);
 
     return {
         statusCode: 201,

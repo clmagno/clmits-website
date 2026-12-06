@@ -2,6 +2,8 @@ const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
 const { syncCohort, folderIdFrom } = require('./_lib/driveSync');
+const { getConnectedAccount } = require('./_lib/googleCalendar');
+const { syncClassAccessQuietly } = require('./_lib/classAccess');
 
 const json = (statusCode, data) => ({ statusCode, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
 
@@ -14,12 +16,14 @@ exports.handler = async (event) => {
     if (!auth.ok) return json(auth.statusCode, { error: auth.error });
     const sql = getDb();
 
+    const googleConnected = Boolean(await getConnectedAccount());
     const status = (c) => ({
         folderId: c.sync_folder_id,
         folderUrl: c.sync_folder_id ? `https://drive.google.com/drive/folders/${c.sync_folder_id}` : null,
         syncedAt: c.drive_synced_at,
         error: c.drive_sync_error,
-        apiKeySet: Boolean(process.env.GOOGLE_API_KEY)
+        apiKeySet: Boolean(process.env.GOOGLE_API_KEY),
+        googleConnected
     });
     const load = async (id) => (await sql`select id, start_date, sync_folder_id, drive_synced_at, drive_sync_error from cohorts where id = ${id}`)[0];
 
@@ -45,6 +49,8 @@ exports.handler = async (event) => {
     }
 
     if (!c.sync_folder_id) return json(400, { error: 'Set a Drive folder first.' });
+    // Give enrolled students viewer access first, so whatever gets synced already plays.
+    if (googleConnected) await syncClassAccessQuietly(sql, c.id);
     const result = await syncCohort(sql, c);
     return json(200, { ...status(await load(c.id)), result });
 };

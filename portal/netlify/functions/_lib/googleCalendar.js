@@ -72,6 +72,9 @@ async function createCohortEvent({ summary, description, startDate, scheduleType
         start: { dateTime: toLocalDateTime(startDate, start), timeZone: TIME_ZONE },
         end: { dateTime: toLocalDateTime(startDate, end), timeZone: TIME_ZONE },
         recurrence: [buildRRule({ scheduleType, durationWeeks })],
+        // Students are added as guests later (classAccess.js); they must not see each other's emails.
+        guestsCanSeeOtherGuests: false,
+        guestsCanInviteOthers: false,
         conferenceData: {
             createRequest: { requestId, conferenceSolutionKey: { type: 'hangoutsMeet' } }
         }
@@ -96,4 +99,4 @@ async function createCohortEvent({ summary, description, startDate, scheduleType
     };
 }
 
-module.exports = { getAccessToken, getConnectedAccount, createCohortEvent, buildRRule };
+module.exports = { getAccessToken, getConnectedAccount, createCohortEvent, buildRRule, scheduleBlock, toLocalDateTime, CALENDAR_API_BASE, TIME_ZONE };

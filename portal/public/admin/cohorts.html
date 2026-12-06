@@ -669,10 +669,10 @@
             const banner = document.getElementById('googleBanner');
             if (googleConnected) {
                 banner.className = 'mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-5';
-                banner.innerHTML = `<p class="text-sm font-bold text-emerald-700">Google Calendar connected (${escapeHtml(data.googleEmail || '')}). New cohorts can auto-create a Meet link.</p>`;
+                banner.innerHTML = `<p class="text-sm font-bold text-emerald-700">Google connected (${escapeHtml(data.googleEmail || '')}): Meet links, class calendar invites and private Drive recordings are on. <a href="/.netlify/functions/admin-google-auth-start" class="font-normal underline">Reconnect</a></p>`;
             } else {
                 banner.className = 'mt-6 rounded-xl border border-amber-200 bg-amber-50 p-5';
-                banner.innerHTML = `<p class="text-sm font-bold text-amber-800">Google Calendar isn't connected. <a href="/.netlify/functions/admin-google-auth-start" class="underline">Connect Google Calendar</a> to auto-create Meet links, or just paste a link manually per cohort below.</p>`;
+                banner.innerHTML = `<p class="text-sm font-bold text-amber-800">Google isn't connected. <a href="/.netlify/functions/admin-google-auth-start" class="underline">Connect Google</a> (the account that owns your class Drive folders) to auto-create Meet links, send each student a class calendar invite (their calendar reminds them before every session), and let enrolled students watch private Drive recordings in the portal.</p>`;
             }
             banner.classList.remove('hidden');
             renderCohorts(data.cohorts);
@@ -786,6 +786,33 @@
                 </form>`;
         }
 
+        function classAccessHtml(a) {
+            if (!a) return '';
+            if (!a.googleConnected) {
+                return `<div class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] font-bold text-amber-800">🔔 Class reminders &amp; private recordings: connect Google (banner at the top of this page) to send students calendar invites and give them access to private Drive recordings.</div>`;
+            }
+            const when = a.syncedAt ? new Date(a.syncedAt).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : null;
+            const cal = a.hasEvent
+                ? `📅 Calendar: all ${a.students} active student${a.students === 1 ? '' : 's'} are invited to the class series. Their own calendar reminds them before each session (30 min, 1 hour, as they set it).`
+                : `📅 No class calendar event yet. Creating one invites every student${a.meetLink ? ' (it keeps the current Meet link)' : ' and makes a Meet link'}.`;
+            const drive = !a.hasFolder ? '🔒 Drive: set a sync folder below to give students access to private recordings.'
+                : `🔒 Drive: ${a.driveViewers} of ${a.students} student${a.students === 1 ? '' : 's'} can view the folder (it stays private to everyone else).`;
+            const failed = (a.driveFailed || []).length
+                ? `<p class="mt-1 text-[11px] font-bold text-amber-700">Couldn't share with: ${a.driveFailed.map((f) => escapeHtml(f.email)).join(', ')}. Usually not a Google account: ask them to set their Google email on their Account page.</p>` : '';
+            return `
+                <div data-class-access class="mt-3 rounded-lg border border-emerald-200 bg-white p-3">
+                    <p class="text-xs font-black">🔔 Class access (Google)</p>
+                    <p class="mt-1 text-[11px] text-gray-600">${cal}</p>
+                    <p class="mt-1 text-[11px] text-gray-600">${drive}</p>
+                    ${failed}
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        ${a.hasEvent ? '' : '<button type="button" data-access-action="create_event" class="rounded-lg bg-ink px-3 py-1.5 text-xs font-black text-white hover:brightness-110">Create calendar event &amp; invite students</button>'}
+                        <button type="button" data-access-action="sync" class="rounded-lg border border-line px-3 py-1.5 text-xs font-black hover:bg-paper">Sync access now</button>
+                    </div>
+                    <p data-access-msg class="mt-2 text-[11px] font-bold ${a.error ? 'text-red-600' : 'text-gray-500'}">${a.error ? `⚠️ ${escapeHtml(a.error)}` : when ? `Last synced ${when}. Updates automatically every hour and whenever you register or remove a student.` : 'Not synced yet.'}</p>
+                </div>`;
+        }
+
         function driveSyncHtml(s) {
             if (!s) return '';
             const when = s.syncedAt ? new Date(s.syncedAt).toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : null;
@@ -795,8 +822,8 @@
             return `
                 <div data-drive-sync class="mt-3 rounded-lg border border-sky-200 bg-white p-3">
                     <p class="text-xs font-black">📁 Sync from a Google Drive folder</p>
-                    <p class="mt-1 text-[11px] text-gray-500">Use a <b>dedicated</b> folder (e.g. “session recordings”) shared as <b>Anyone with the link: Viewer</b>. New files show up here automatically: videos as recordings (week from the class date), PDFs/slides as slides, code files as code. Removing a file from the folder removes it here.</p>
-                    ${s.apiKeySet ? '' : '<p class="mt-1 text-[11px] font-bold text-amber-700">GOOGLE_API_KEY isn’t set on the server yet, so syncing won’t work until it is.</p>'}
+                    <p class="mt-1 text-[11px] text-gray-500">Use a <b>dedicated</b> folder (e.g. “session recordings”). It can stay <b>private</b>: enrolled students get viewer access automatically (see Class access above). New files show up here within the hour: videos as recordings (week from the class date), PDFs/slides as slides, code files as code. Removing a file from the folder removes it here.</p>
+                    ${s.googleConnected || s.apiKeySet ? '' : '<p class="mt-1 text-[11px] font-bold text-amber-700">Connect Google (banner at the top of this page) so the portal can read the folder.</p>'}
                     <div class="mt-2 flex flex-wrap gap-2">
                         <input data-sync-url value="${escapeAttr(s.folderUrl || '')}" placeholder="https://drive.google.com/drive/folders/..." class="min-w-[16rem] flex-1 rounded-lg border border-gray-300 px-2 py-1.5 text-xs outline-none focus:border-ink">
                         <button type="button" data-sync-save class="rounded-lg bg-ink px-3 py-1.5 text-xs font-black text-white hover:brightness-110">Save &amp; sync</button>
@@ -809,9 +836,10 @@
         async function initMaterialsPanel(slot, cohortId) {
             slot.dataset.loaded = '1';
             slot.innerHTML = '<p class="text-sm text-gray-500">Loading materials...</p>';
-            const [{ ok, data }, syncRes] = await Promise.all([
+            const [{ ok, data }, syncRes, accessRes] = await Promise.all([
                 apiFetch(`admin-materials?cohortId=${encodeURIComponent(cohortId)}`),
-                apiFetch(`admin-drive-sync?cohortId=${encodeURIComponent(cohortId)}`)
+                apiFetch(`admin-drive-sync?cohortId=${encodeURIComponent(cohortId)}`),
+                apiFetch(`admin-cohort-access?cohortId=${encodeURIComponent(cohortId)}`)
             ]);
             if (!ok) {
                 slot.innerHTML = `<p class="text-sm font-bold text-red-600">${escapeHtml((data && data.error) || 'Could not load materials.')}</p>`;
@@ -857,6 +885,7 @@
                 <div class="rounded-lg border border-line bg-paper p-4">
                     <p class="text-xs font-black uppercase tracking-wide text-gray-500">Class materials &mdash; shown to this cohort's students</p>
                     <p class="mt-1 text-[11px] text-gray-500">Recordings: upload to YouTube as <strong>Unlisted</strong> (or use a Drive file shared "Anyone with the link") and paste the link &mdash; it plays inside the portal.</p>
+                    ${classAccessHtml(accessRes.ok ? accessRes.data : null)}
                     ${driveSyncHtml(syncRes.ok ? syncRes.data : null)}
                     <div class="mt-3" data-new-material>${materialFormHtml(null, cohort.durationWeeks)}</div>
                     ${listHtml}
@@ -884,6 +913,26 @@
                     }
                     reload();
                 });
+            }
+
+            // ---- Class access: calendar invites + Drive viewers (admin-cohort-access.js) ----
+            const accessBox = slot.querySelector('[data-class-access]');
+            if (accessBox) {
+                accessBox.querySelectorAll('[data-access-action]').forEach((btn) => btn.addEventListener('click', async () => {
+                    const msg = accessBox.querySelector('[data-access-msg]');
+                    const label = btn.textContent;
+                    btn.disabled = true;
+                    btn.textContent = 'Working…';
+                    const { ok: aOk, data: d } = await apiFetch('admin-cohort-access', { method: 'POST', body: JSON.stringify({ cohortId, action: btn.dataset.accessAction }) });
+                    btn.disabled = false;
+                    btn.textContent = label;
+                    if (!aOk || (d.result && !d.result.ok)) {
+                        msg.textContent = (d && (d.error || (d.result && (d.result.error || [d.result.calendar && d.result.calendar.error, d.result.drive && d.result.drive.error].filter(Boolean).join(' · '))))) || 'Something went wrong.';
+                        msg.className = 'mt-2 text-[11px] font-bold text-red-600';
+                        return;
+                    }
+                    reload();
+                }));
             }
 
             // ---- Drive folder auto-sync (admin-drive-sync.js) ----

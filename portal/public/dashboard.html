@@ -87,6 +87,7 @@
                     <div id="materialsSection" class="hidden rounded-xl border border-line bg-white p-6">
                         <h3 class="text-lg font-black">Class Materials</h3>
                         <p class="mt-1 text-xs text-gray-500">Session recordings, slides, and sample code for each week.</p>
+                        <p id="materialsDriveNote" class="mt-2 hidden rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900">🔒 Class recordings are private to your batch. They play when your browser is signed in to Google as <b data-google-email></b>. Use a different Google account? Set it on your <a href="account.html" class="font-bold underline">Account</a> page.</p>
                         <div id="materialsGeneral" class="mt-4 hidden"></div>
                         <div id="materialsWeeks" class="mt-4 space-y-2"></div>
                     </div>
@@ -219,6 +220,14 @@
                     </summary>
                     <div class="border-t border-line p-4">${materialGroup(w.items)}</div>
                 </details>`).join('');
+
+            const all = [...data.general, ...data.weeks.flatMap((w) => w.items)];
+            if (all.some((m) => m.embed_url && m.embed_url.includes('drive.google.com'))) {
+                const note = document.getElementById('materialsDriveNote');
+                const s = (typeof getSession === 'function') ? await getSession() : null;
+                note.querySelector('[data-google-email]').textContent = s ? (s.googleEmail || s.email) : 'your class account';
+                note.classList.remove('hidden');
+            }
 
             const section = document.getElementById('materialsSection');
             section.classList.remove('hidden');

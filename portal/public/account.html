@@ -51,7 +51,12 @@
                     <label class="mb-1 block text-xs font-black uppercase tracking-wide text-gray-500">Full Name</label>
                     <input type="text" name="fullName" autocomplete="name" required minlength="2" maxlength="120" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink">
                 </div>
-                <button type="submit" class="rounded-lg bg-ink px-5 py-2.5 text-sm font-black text-white transition hover:-translate-y-0.5">Save Name</button>
+                <div>
+                    <label class="mb-1 block text-xs font-black uppercase tracking-wide text-gray-500">Google account for class &mdash; optional</label>
+                    <input type="email" name="googleEmail" autocomplete="off" maxlength="200" placeholder="" class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink">
+                    <p class="mt-1 text-[11px] text-gray-500">Live-cohort students: class recordings play when you're signed in to this Google account, and class calendar invites (with reminders before each session) go here. Leave blank to use your login email.</p>
+                </div>
+                <button type="submit" class="rounded-lg bg-ink px-5 py-2.5 text-sm font-black text-white transition hover:-translate-y-0.5">Save Profile</button>
                 <p id="profileStatus" class="hidden text-sm font-bold"></p>
             </form>
 
@@ -91,21 +96,23 @@
 
             const profileForm = document.getElementById('profileForm');
             profileForm.fullName.value = session.fullName || '';
+            profileForm.googleEmail.value = session.googleEmail || '';
+            profileForm.googleEmail.placeholder = session.email;
             profileForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const statusEl = document.getElementById('profileStatus');
                 const { ok, data } = await apiFetch('update-profile', {
                     method: 'POST',
-                    body: JSON.stringify({ fullName: profileForm.fullName.value })
+                    body: JSON.stringify({ fullName: profileForm.fullName.value, googleEmail: profileForm.googleEmail.value })
                 });
                 statusEl.classList.remove('hidden');
                 if (ok) {
-                    statusEl.textContent = 'Name saved.';
+                    statusEl.textContent = 'Profile saved.';
                     statusEl.className = 'text-sm font-bold text-emerald-600';
                     profileForm.fullName.value = data.fullName;
                     document.getElementById('nameNotice').classList.add('hidden');
                 } else {
-                    statusEl.textContent = (data && data.error) || 'Could not save your name.';
+                    statusEl.textContent = (data && data.error) || 'Could not save your profile.';
                     statusEl.className = 'text-sm font-bold text-red-600';
                 }
             });

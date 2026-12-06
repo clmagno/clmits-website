@@ -1,9 +1,11 @@
 const { toDateString } = require('./dates');
+const { getAccessToken, getConnectedAccount } = require('./googleCalendar');
 
 // Mirrors a dedicated Google Drive folder into a cohort's class materials.
-// Reads the folder with an API key (GOOGLE_API_KEY, Drive API enabled), so the
-// folder must be shared "Anyone with the link: Viewer" -- which students need
-// anyway for the recordings to play inside the portal. Nothing is written to Drive.
+// Reads the folder with the connected Google account when there is one (works
+// for PRIVATE folders; students get viewer access via classAccess.js), else with
+// an API key (GOOGLE_API_KEY), which only works for link-shared folders.
+// Nothing is written to Drive here.
 //   - new files become materials (week from the class date, kind from the file type)
 //   - files removed from the folder disappear from the portal
 //   - existing materials are never edited, so titles/weeks fixed by hand stay
@@ -20,7 +22,7 @@ function folderIdFrom(input) {
     return /^[A-Za-z0-9_-]{10,}$/.test(s) ? s : null;
 }
 
-async function listChildren(folderId, key) {
+async function listChildren(folderId, auth) {
     const out = [];
     let pageToken = '';
     do {
@@ -29,16 +31,18 @@ async function listChildren(folderId, key) {
             fields: 'nextPageToken, files(id, name, mimeType, createdTime, webViewLink)',
             pageSize: '200',
             supportsAllDrives: 'true',
-            includeItemsFromAllDrives: 'true',
-            key
+            includeItemsFromAllDrives: 'true'
         });
+        if (auth.key) params.set('key', auth.key);
         if (pageToken) params.set('pageToken', pageToken);
-        const res = await fetch(`${API}?${params}`);
+        const res = await fetch(`${API}?${params}`, auth.token ? { headers: { Authorization: `Bearer ${auth.token}` } } : undefined);
         const json = await res.json().catch(() => ({}));
         if (!res.ok) {
             const msg = (json.error && json.error.message) || `HTTP ${res.status}`;
             const err = new Error(res.status === 404 || res.status === 403
-                ? `Can't read the folder (${msg}). Share it as "Anyone with the link: Viewer" and check GOOGLE_API_KEY.`
+                ? (auth.token
+                    ? `Can't read the folder (${msg}). Make sure the connected Google account owns or can open it.`
+                    : `Can't read the folder (${msg}). Connect Google on the Cohorts page (works with private folders), or share the folder as "Anyone with the link: Viewer" and set GOOGLE_API_KEY.`)
                 : `Google Drive error: ${msg}`);
             err.statusCode = res.status;
             throw err;
@@ -50,11 +54,11 @@ async function listChildren(folderId, key) {
 }
 
 // Every file under the folder (subfolders included, up to MAX_DEPTH levels).
-async function listTree(folderId, key, depth = 0) {
+async function listTree(folderId, auth, depth = 0) {
     const files = [];
-    for (const f of await listChildren(folderId, key)) {
+    for (const f of await listChildren(folderId, auth)) {
         if (f.mimeType === FOLDER) {
-            if (depth < MAX_DEPTH) files.push(...await listTree(f.id, key, depth + 1));
+            if (depth < MAX_DEPTH) files.push(...await listTree(f.id, auth, depth + 1));
         } else {
             files.push(f);
         }
@@ -109,12 +113,19 @@ function urlFor(f) {
     return `https://drive.google.com/file/d/${f.id}/view`;
 }
 
+async function driveAuth(key) {
+    if (key !== undefined) return key ? { key } : null; // tests pass a key explicitly
+    if (await getConnectedAccount()) return { token: await getAccessToken() };
+    return process.env.GOOGLE_API_KEY ? { key: process.env.GOOGLE_API_KEY } : null;
+}
+
 // cohort: { id, start_date, sync_folder_id }. Returns { added, removed, total }.
-async function syncCohort(sql, cohort, key = process.env.GOOGLE_API_KEY) {
+async function syncCohort(sql, cohort, key) {
     try {
-        if (!key) throw new Error('GOOGLE_API_KEY is not set on the server.');
         if (!cohort.sync_folder_id) throw new Error('No sync folder set for this cohort.');
-        const files = await listTree(cohort.sync_folder_id, key);
+        const auth = await driveAuth(key);
+        if (!auth) throw new Error('Connect Google on the Cohorts page (or set GOOGLE_API_KEY) so the portal can read the folder.');
+        const files = await listTree(cohort.sync_folder_id, auth);
         const ids = new Set(files.map((f) => f.id));
         const existing = await sql`select id, drive_file_id from cohort_materials where cohort_id = ${cohort.id} and drive_file_id is not null`;
         const ignored = new Set((await sql`select drive_file_id from drive_sync_ignored where cohort_id = ${cohort.id}`).map((r) => r.drive_file_id));

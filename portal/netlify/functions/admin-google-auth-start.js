@@ -4,7 +4,10 @@ const { requireRole } = require('./_lib/roles');
 // 'email' scope lets the callback identify which Google account got
 // connected (shown in the admin UI); 'calendar.events' is the minimum scope
 // needed for events.insert/update/delete -- not the broader 'calendar' scope.
-const SCOPE = 'https://www.googleapis.com/auth/calendar.events email';
+// 'drive' lets the portal read each cohort's private materials folder and give
+// enrolled students viewer access to it (classAccess.js, driveSync.js). The
+// narrower drive.file scope can't touch folders the app didn't create.
+const SCOPE = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/drive email';
 
 exports.handler = async (event) => {
     const sessionUser = getSessionUser(event);

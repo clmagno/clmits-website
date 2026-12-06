@@ -204,12 +204,39 @@
                 </a>`;
         }
 
+        // Bootcamp content stored in the portal (view-only; locked until that week's class is over).
+        const FILE_KIND = {
+            slides: ['📊', 'Slides', 1], book: ['📘', 'Book', 0], exercises: ['🧠', 'Exercises', 2],
+            code: ['💻', 'Project reference', 3], data: ['🗃️', 'Setup / data', 4]
+        };
+        function fileItem(m) {
+            const [icon, label] = FILE_KIND[m.kind] || ['📄', 'File'];
+            return `
+                <a href="${escapeAttr(m.view_url)}" class="flex items-center gap-3 rounded-lg border border-line px-3 py-2.5 text-sm hover:border-ink">
+                    <span class="text-lg">${icon}</span>
+                    <span class="min-w-0"><span class="block text-[11px] font-black uppercase tracking-wide text-gray-400">${label}</span><span class="block font-bold leading-snug">${escapeHtml(m.title)}</span></span>
+                    <span class="ml-auto text-xs font-bold text-gray-400">View</span>
+                </a>`;
+        }
+        function lockedLine(items) {
+            if (!items.length) return '';
+            const kinds = [...new Set(items.map((m) => (FILE_KIND[m.kind] || ['', 'Files'])[1]))].join(' · ');
+            const first = items.map((m) => m.unlocks_at).sort()[0];
+            const when = first ? new Date(first).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', weekday: 'short', month: 'short', day: 'numeric' }) : '';
+            return `<p class="mt-3 rounded-lg bg-paper px-3 py-2 text-xs font-bold text-gray-500">🔒 ${escapeHtml(kinds)}: unlocks after the ${escapeHtml(when)} class</p>`;
+        }
+
         function materialGroup(items) {
-            const videos = items.filter((m) => m.kind === 'recording' && m.embed_url);
-            const links = items.filter((m) => !(m.kind === 'recording' && m.embed_url));
+            const files = items.filter((m) => m.course_file);
+            const open = files.filter((m) => !m.locked).sort((a, b) => (FILE_KIND[a.kind] || [0, 0, 9])[2] - (FILE_KIND[b.kind] || [0, 0, 9])[2]);
+            const rest = items.filter((m) => !m.course_file);
+            const videos = rest.filter((m) => m.kind === 'recording' && m.embed_url);
+            const links = rest.filter((m) => !(m.kind === 'recording' && m.embed_url));
             return `
                 ${videos.length ? `<div class="space-y-2">${videos.map(materialItem).join('')}</div>` : ''}
-                ${links.length ? `<div class="${videos.length ? 'mt-3 ' : ''}flex flex-wrap gap-2">${links.map(materialItem).join('')}</div>` : ''}`;
+                ${open.length ? `<div class="${videos.length ? 'mt-3 ' : ''}grid gap-2 sm:grid-cols-2">${open.map(fileItem).join('')}</div>` : ''}
+                ${links.length ? `<div class="${videos.length || open.length ? 'mt-3 ' : ''}flex flex-wrap gap-2">${links.map(materialItem).join('')}</div>` : ''}
+                ${lockedLine(files.filter((m) => m.locked))}`;
         }
 
         async function loadMaterials() {
@@ -222,11 +249,13 @@
                 g.classList.remove('hidden');
             }
             // Newest week first and open; earlier weeks collapsed below it.
-            const weeks = [...data.weeks].reverse();
+            // Latest unlocked week first (open), then earlier weeks, then upcoming locked weeks in order.
+            const lockedWeek = (w) => w.items.every((m) => m.locked);
+            const weeks = [...data.weeks.filter((w) => !lockedWeek(w)).reverse(), ...data.weeks.filter(lockedWeek)];
             document.getElementById('materialsWeeks').innerHTML = weeks.map((w, i) => `
                 <details class="group rounded-lg border border-line" ${i === 0 ? 'open' : ''}>
                     <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-black">
-                        <span>Week ${w.week}${w.class_date ? ` <span class="font-bold text-gray-400">&middot; ${fmtDateYMD(w.class_date)}</span>` : ''}</span>
+                        <span>${w.items.every((m) => m.locked) ? '🔒 ' : ''}Week ${w.week}${w.class_date ? ` <span class="font-bold text-gray-400">&middot; ${fmtDateYMD(w.class_date)}</span>` : ''}</span>
                         <span class="text-xs text-gray-400 group-open:rotate-180">▾</span>
                     </summary>
                     <div class="border-t border-line p-4">${materialGroup(w.items)}</div>

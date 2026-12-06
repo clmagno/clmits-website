@@ -786,6 +786,28 @@
                 </form>`;
         }
 
+        function unlockHtml(u) {
+            if (!u || !u.files) return '';
+            const fmt = (iso) => new Date(iso).toLocaleString('en-PH', { timeZone: 'Asia/Manila', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+            const effective = u.completed ? u.durationWeeks : Math.max(u.autoWeek, u.override || 0);
+            const status = u.completed ? 'Cohort completed: everything is unlocked.'
+                : effective ? `Students can open Weeks 1–${effective}${u.override && u.override > u.autoWeek ? ` (unlocked early by you through Week ${u.override})` : ''}.`
+                : 'Nothing unlocked yet.';
+            const next = !u.completed && u.nextUnlock ? ` Week ${u.nextUnlock.week} unlocks automatically ${fmt(u.nextUnlock.at)}.` : '';
+            const opts = ['<option value="">Automatic (after each class)</option>']
+                .concat(Array.from({ length: u.durationWeeks }, (_, i) => i + 1)
+                    .map((w) => `<option value="${w}" ${u.override === w ? 'selected' : ''}>Unlock now through Week ${w}</option>`)).join('');
+            return `
+                <div data-unlock class="mt-3 rounded-lg border border-violet-200 bg-white p-3">
+                    <p class="text-xs font-black">📚 Bootcamp content (${u.files} files, view-only)</p>
+                    <p class="mt-1 text-[11px] text-gray-600">Slides and exercises unlock after each week's class; project reference code a week later. ${escapeHtml(status)}${escapeHtml(next)}</p>
+                    ${u.completed ? '' : `<div class="mt-2 flex flex-wrap gap-2">
+                        <select data-unlock-week class="rounded-lg border border-gray-300 px-2 py-1.5 text-xs">${opts}</select>
+                        <button type="button" data-unlock-save class="rounded-lg border border-line px-3 py-1.5 text-xs font-black hover:bg-paper">Save</button>
+                    </div>`}
+                </div>`;
+        }
+
         function classAccessHtml(a) {
             if (!a) return '';
             if (!a.googleConnected) {
@@ -836,10 +858,11 @@
         async function initMaterialsPanel(slot, cohortId) {
             slot.dataset.loaded = '1';
             slot.innerHTML = '<p class="text-sm text-gray-500">Loading materials...</p>';
-            const [{ ok, data }, syncRes, accessRes] = await Promise.all([
+            const [{ ok, data }, syncRes, accessRes, unlockRes] = await Promise.all([
                 apiFetch(`admin-materials?cohortId=${encodeURIComponent(cohortId)}`),
                 apiFetch(`admin-drive-sync?cohortId=${encodeURIComponent(cohortId)}`),
-                apiFetch(`admin-cohort-access?cohortId=${encodeURIComponent(cohortId)}`)
+                apiFetch(`admin-cohort-access?cohortId=${encodeURIComponent(cohortId)}`),
+                apiFetch(`admin-cohort-unlock?cohortId=${encodeURIComponent(cohortId)}`)
             ]);
             if (!ok) {
                 slot.innerHTML = `<p class="text-sm font-bold text-red-600">${escapeHtml((data && data.error) || 'Could not load materials.')}</p>`;
@@ -885,6 +908,7 @@
                 <div class="rounded-lg border border-line bg-paper p-4">
                     <p class="text-xs font-black uppercase tracking-wide text-gray-500">Class materials &mdash; shown to this cohort's students</p>
                     <p class="mt-1 text-[11px] text-gray-500">Recordings: upload to YouTube as <strong>Unlisted</strong> (or use a Drive file shared "Anyone with the link") and paste the link &mdash; it plays inside the portal.</p>
+                    ${unlockHtml(unlockRes.ok ? unlockRes.data : null)}
                     ${classAccessHtml(accessRes.ok ? accessRes.data : null)}
                     ${driveSyncHtml(syncRes.ok ? syncRes.data : null)}
                     <div class="mt-3" data-new-material>${materialFormHtml(null, cohort.durationWeeks)}</div>
@@ -911,6 +935,18 @@
                         r.className = 'text-[11px] font-bold text-red-600';
                         return;
                     }
+                    reload();
+                });
+            }
+
+            // ---- Bootcamp content unlocking (admin-cohort-unlock.js) ----
+            const unlockBox = slot.querySelector('[data-unlock]');
+            if (unlockBox) {
+                unlockBox.querySelector('[data-unlock-save]').addEventListener('click', async (e) => {
+                    const v = unlockBox.querySelector('[data-unlock-week]').value;
+                    e.currentTarget.disabled = true;
+                    const { ok: uOk, data: d } = await apiFetch('admin-cohort-unlock', { method: 'POST', body: JSON.stringify({ cohortId, unlockedThroughWeek: v || null }) });
+                    if (!uOk) { alert((d && d.error) || 'Could not save.'); e.currentTarget.disabled = false; return; }
                     reload();
                 });
             }

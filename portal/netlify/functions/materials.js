@@ -1,6 +1,7 @@
 const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { classDate, withEmbed } = require('./_lib/materials');
+const { isReleased, releaseAt } = require('./_lib/courseFiles');
 
 // Self-scoped: a student's class materials for their own active cohort.
 // GET -> { weeks: [{ week, class_date, items }], general: [items] }
@@ -15,7 +16,7 @@ exports.handler = async (event) => {
 
     const sql = getDb();
     const [cohort] = await sql`
-        select co.id, co.start_date
+        select co.id, co.course_id, co.start_date, co.schedule_type, co.duration_weeks, co.completed_on, co.unlocked_through_week
         from cohort_enrollments ce join cohorts co on co.id = ce.cohort_id
         where ce.user_id = ${sessionUser.id} and ce.status = 'active'
         order by co.start_date desc
@@ -31,9 +32,25 @@ exports.handler = async (event) => {
         order by week nulls first, created_at
     `;
 
+    // Bootcamp content stored in the portal (view-only), locked until that week's class is over.
+    const files = await sql`
+        select id, week, release_week, kind, title, filename
+        from course_week_files where course_id = ${cohort.course_id}
+        order by week nulls first, position, title
+    `;
+    const fileItems = files.map((f) => {
+        const locked = !isReleased(cohort, f.release_week);
+        return {
+            id: f.id, week: f.week, kind: f.kind, title: f.title, filename: f.filename,
+            course_file: true, locked,
+            unlocks_at: locked ? releaseAt(cohort, f.release_week).toISOString() : null,
+            view_url: locked ? null : `view.html?id=${f.id}`
+        };
+    });
+
     const byWeek = new Map();
     const general = [];
-    for (const row of rows.map(withEmbed)) {
+    for (const row of [...fileItems, ...rows.map(withEmbed)]) {
         if (row.week == null) { general.push(row); continue; }
         if (!byWeek.has(row.week)) byWeek.set(row.week, []);
         byWeek.get(row.week).push(row);

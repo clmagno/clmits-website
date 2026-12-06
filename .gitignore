@@ -2,3 +2,6 @@
 # as clmits.com, so never commit it -- it reaches learners through the portal
 # (portal/tools/import-sql-foundations.js), behind their access check.
 project passive/
+
+# Google OAuth client secrets downloaded from Cloud Console: never commit.
+client_secret_*.json

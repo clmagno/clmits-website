@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Class Materials | CL Magno I.T. Solutions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { ink: '#050505', graphite: '#171717', paper: '#f7f7f7', line: '#dddddd', signal: '#0f8ec2' } } }
+        }
+    </script>
+    <style>
+        body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+        @media print { html, body { display: none !important; } }
+        .wm { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+        .wm span { position: absolute; white-space: nowrap; font: 700 15px/1 Inter, system-ui, sans-serif; color: rgba(120, 120, 120, .11); transform: rotate(-24deg); user-select: none; }
+        .code { counter-reset: ln; }
+        .code .l { display: block; padding-left: 3.5rem; position: relative; white-space: pre; min-height: 1.4em; }
+        .code .l::before { counter-increment: ln; content: counter(ln); position: absolute; left: 0; width: 2.5rem; text-align: right; color: #9ca3af; user-select: none; }
+        :fullscreen #stage, #frameBox:fullscreen { background: #000; }
+    </style>
+</head>
+<body class="min-h-screen bg-paper text-ink antialiased">
+    <header class="flex items-center justify-between gap-3 border-b border-line bg-white px-4 py-3">
+        <a href="dashboard.html" class="text-sm font-bold text-gray-600 hover:text-ink">← Back to my class</a>
+        <p id="title" class="min-w-0 flex-1 truncate text-center text-sm font-black"></p>
+        <button type="button" id="fullBtn" class="hidden rounded-lg border border-line px-3 py-1.5 text-xs font-black hover:bg-paper">Full screen</button>
+    </header>
+
+    <main class="mx-auto max-w-6xl px-4 py-5">
+        <p id="status" class="py-24 text-center text-sm font-bold text-gray-500">Loading…</p>
+
+        <div id="frameWrap" class="hidden">
+            <p id="hint" class="mb-2 text-xs text-gray-500"></p>
+            <div id="frameBox" class="relative overflow-hidden rounded-xl border border-line bg-black">
+                <iframe id="frame" title="Class material" class="block h-full w-full bg-white" sandbox="allow-scripts" referrerpolicy="same-origin"></iframe>
+                <div class="wm" id="wmFrame"></div>
+            </div>
+        </div>
+
+        <div id="codeWrap" class="hidden">
+            <div class="mb-2 flex items-center justify-between gap-2">
+                <p id="codeName" class="font-mono text-xs font-bold text-gray-500"></p>
+                <button type="button" id="copyBtn" class="rounded-lg bg-ink px-3 py-1.5 text-xs font-black text-white hover:brightness-110">Copy code</button>
+            </div>
+            <div class="relative overflow-auto rounded-xl border border-line bg-white p-4">
+                <pre class="code text-[13px] leading-[1.4]"><code id="code"></code></pre>
+                <div class="wm" id="wmCode"></div>
+            </div>
+        </div>
+        <p class="mt-3 text-center text-[11px] text-gray-400">For your personal study only. Please don't share, record or redistribute class materials.</p>
+    </main>
+
+    <script src="js/portal.js"></script>
+    <script>
+        const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        // View-only page: no print, no right-click, no save shortcut.
+        document.addEventListener('contextmenu', (e) => { if (!e.target.closest('#codeWrap')) e.preventDefault(); });
+        document.addEventListener('keydown', (e) => {
+            const k = (e.key || '').toLowerCase();
+            if ((e.ctrlKey || e.metaKey) && (k === 's' || k === 'p')) e.preventDefault();
+        });
+
+        function watermark(el, text) {
+            const rows = 14, cols = 5;
+            let html = '';
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    html += `<span style="top:${r * 9 + (c % 2) * 4}%;left:${c * 22 - 8 + (r % 2) * 8}%">${esc(text)}</span>`;
+                }
+            }
+            el.innerHTML = html;
+        }
+
+        function fail(msg) {
+            const s = document.getElementById('status');
+            s.textContent = msg;
+            s.classList.remove('hidden');
+        }
+
+        (async () => {
+            const session = await requireAuth();
+            if (!session) return;
+            const id = new URLSearchParams(location.search).get('id') || '';
+            const meta = await apiFetch(`course-file?id=${encodeURIComponent(id)}&format=meta`);
+            if (!meta.ok) {
+                // The server answers in plain text (e.g. "This unlocks after the class on December 19.")
+                const r = await fetch(`/.netlify/functions/course-file?id=${encodeURIComponent(id)}&format=meta`, { credentials: 'same-origin', cache: 'no-store' });
+                return fail(await r.text());
+            }
+            const m = meta.data;
+            document.title = `${m.title} | CL Magno I.T. Solutions`;
+            document.getElementById('title').textContent = m.title;
+            const mark = `${m.viewer || ''} · ${m.email}`.replace(/^ · /, '');
+            document.getElementById('status').classList.add('hidden');
+
+            if (m.html) {
+                const box = document.getElementById('frameBox');
+                // Decks are 16:9 slides; books scroll.
+                box.style.height = m.kind === 'slides' ? '' : '80vh';
+                if (m.kind === 'slides') {
+                    // slide + the deck's control bar, as big as the window allows (width AND height)
+                    box.style.aspectRatio = '16 / 10.6';
+                    box.style.width = 'min(100%, calc((100vh - 150px) * 16 / 10.6))';
+                    box.style.margin = '0 auto';
+                }
+                document.getElementById('hint').textContent = m.kind === 'slides'
+                    ? 'Click the slides, then use → / ← (or Space) to move. “Script” shows the teacher’s notes.'
+                    : 'Scroll to read.';
+                const frame = document.getElementById('frame');
+                // Give the deck keyboard focus so → / ← / Space work right away.
+                frame.addEventListener('load', () => { try { frame.contentWindow.focus(); } catch (err) { /* ignore */ } });
+                frame.src = `/.netlify/functions/course-file?id=${encodeURIComponent(id)}`;
+                watermark(document.getElementById('wmFrame'), mark);
+                document.getElementById('frameWrap').classList.remove('hidden');
+                const full = document.getElementById('fullBtn');
+                full.classList.remove('hidden');
+                full.addEventListener('click', () => {
+                    box.style.aspectRatio = '';
+                    box.style.width = '';
+                    box.requestFullscreen && box.requestFullscreen();
+                });
+                document.addEventListener('fullscreenchange', () => {
+                    if (!document.fullscreenElement && m.kind === 'slides') { box.style.aspectRatio = '16 / 10.6'; box.style.width = 'min(100%, calc((100vh - 150px) * 16 / 10.6))'; }
+                });
+                return;
+            }
+
+            const res = await apiFetch(`course-file?id=${encodeURIComponent(id)}&format=json`);
+            if (!res.ok) return fail((res.data && res.data.error) || 'Could not open this file.');
+            document.getElementById('codeName').textContent = res.data.filename;
+            document.getElementById('code').innerHTML = res.data.text.replace(/\r\n/g, '\n').split('\n').map((l) => `<span class="l">${esc(l)}</span>`).join('');
+            watermark(document.getElementById('wmCode'), mark);
+            document.getElementById('codeWrap').classList.remove('hidden');
+            document.getElementById('copyBtn').addEventListener('click', async (e) => {
+                try { await navigator.clipboard.writeText(res.data.text); e.target.textContent = 'Copied!'; }
+                catch (err) { e.target.textContent = 'Select the code and copy it'; }
+                setTimeout(() => { e.target.textContent = 'Copy code'; }, 1500);
+            });
+        })();
+    </script>
+</body>
+</html>

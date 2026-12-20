@@ -18,7 +18,7 @@ exports.handler = async (event) => {
     const password = String(body.password || '');
 
     const sql = getDb();
-    const [user] = await sql`select id, email, password_hash from users where email = ${email}`;
+    const [user] = await sql`select id, email, password_hash, deactivated_at from users where email = ${email}`;
 
     // Same error for unknown email and wrong password, so we don't leak which emails are registered.
     const invalid = () => ({ statusCode: 401, body: JSON.stringify({ error: 'Incorrect email or password.' }) });
@@ -27,6 +27,9 @@ exports.handler = async (event) => {
 
     const ok = await bcrypt.compare(password, user.password_hash);
     if (!ok) return invalid();
+    if (user.deactivated_at) {
+        return { statusCode: 403, body: JSON.stringify({ error: 'This account is inactive. Message CL Magno I.T. Solutions if you think this is a mistake.' }) };
+    }
 
     return {
         statusCode: 200,

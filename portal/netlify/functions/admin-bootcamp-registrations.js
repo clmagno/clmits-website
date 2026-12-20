@@ -20,8 +20,11 @@ exports.handler = async (event) => {
         select id, full_name, email, phone, offering_slug, tier, tier_label,
                amount_centavos, total_price_centavos, currency, status, created_at, paid_at,
                reminder_count, last_reminded_at, plan_note, plan_overridden_at,
-               payment_method, payment_reference
-        from bootcamp_registrations
+               payment_method, payment_reference,
+               exists (select 1 from inactive_student_emails i where i.email = lower(r.email)) as inactive_student
+        from bootcamp_registrations r
+        where ${Boolean((event.queryStringParameters || {}).includeInactive)}
+           or not exists (select 1 from inactive_student_emails i where i.email = lower(r.email))
         order by created_at desc
     `;
 

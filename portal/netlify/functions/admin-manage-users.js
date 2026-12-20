@@ -22,8 +22,9 @@ exports.handler = async (event) => {
 
     if (event.httpMethod === 'GET') {
         const users = await sql`
-            select id, email, full_name, role, created_at, must_change_password, subscription_until
+            select id, email, full_name, role, created_at, must_change_password, subscription_until, deactivated_at
             from users
+            where ${Boolean((event.queryStringParameters || {}).includeInactive)} or deactivated_at is null
             order by created_at desc
         `;
         return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ users }) };
@@ -57,6 +58,8 @@ exports.handler = async (event) => {
             values (${email}, ${passwordHash}, ${fullName}, ${role}, true)
             returning id
         `;
+        // A previously deleted student coming back: their email is no longer 'removed'.
+        await sql`delete from removed_students where email = lower(${email})`;
 
         return {
             statusCode: 201,

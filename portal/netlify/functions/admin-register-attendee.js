@@ -129,6 +129,8 @@ exports.handler = async (event) => {
             returning id
         `;
         userId = created.id;
+        // A previously deleted student coming back: their email is no longer 'removed'.
+        await sql`delete from removed_students where email = lower(${email})`;
 
         const { subject, html } = completed ? alumniWelcomeEmail({ fullName, email, tempPassword, ...alumniInfo, portalUrl }) : welcomeEmail({
             fullName,

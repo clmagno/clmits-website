@@ -14,6 +14,20 @@ exports.handler = async (event) => {
 
     const sql = getDb();
 
+    // Deactivated accounts lose their session; everyone else gets a last-active stamp (≤ once an hour).
+    const [state] = await sql`
+        update users set last_seen_at = now()
+        where id = ${sessionUser.id} and deactivated_at is null
+          and (last_seen_at is null or last_seen_at < now() - interval '1 hour')
+        returning id
+    `;
+    if (!state) {
+        const [u] = await sql`select deactivated_at from users where id = ${sessionUser.id}`;
+        if (!u || u.deactivated_at) {
+            return { statusCode: 401, headers: { 'Cache-Control': 'no-store' }, body: JSON.stringify({ error: 'This account is inactive.' }) };
+        }
+    }
+
     const [me] = await sql`select full_name, subscription_until, role, must_change_password, google_email from users where id = ${sessionUser.id}`;
     const active = Boolean(me && me.subscription_until && new Date(me.subscription_until) > new Date());
     const role = me ? me.role : 'student';

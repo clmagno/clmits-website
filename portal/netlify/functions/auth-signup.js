@@ -63,6 +63,8 @@ exports.handler = async (event) => {
         values (${email}, ${passwordHash}, ${fullName})
         returning id, email
     `;
+    // A previously deleted student coming back: their email is no longer 'removed'.
+    await sql`delete from removed_students where email = lower(${email})`;
 
     await notifyAdmins(sql, {
         kind: 'signup',

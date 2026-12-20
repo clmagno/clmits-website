@@ -85,25 +85,36 @@
             <div id="statChips" class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4"></div>
 
             <div class="mt-8 flex items-center gap-3">
-                <input id="searchInput" type="search" placeholder="Search by email..." class="w-full max-w-sm rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink">
+                <input id="searchInput" type="search" placeholder="Search by name or email..." class="w-full max-w-sm rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink">
                 <label class="flex shrink-0 items-center gap-2 text-sm font-bold text-gray-600">
                     <input type="checkbox" id="activeOnlyFilter" class="h-4 w-4">
                     Active subscribers only
                 </label>
+                <label class="flex shrink-0 items-center gap-2 text-sm font-bold text-gray-600">
+                    <input type="checkbox" id="idleFilter" class="h-4 w-4">
+                    No activity in 30+ days
+                </label>
+                <label class="flex shrink-0 items-center gap-2 text-sm font-bold text-gray-600">
+                    <input type="checkbox" id="inactiveFilter" class="h-4 w-4">
+                    <span>Show inactive <span id="inactiveCount" class="text-gray-400"></span></span>
+                </label>
             </div>
+            <p class="mt-2 text-[11px] text-gray-500"><b>Deactivate</b> removes a student from everything: they can't sign in, they're taken out of their cohorts (class calendar invite and Drive recordings access too) and they're hidden from all admin lists and counts. Nothing is deleted. <b>Restore</b> brings them back into the same cohorts. A deactivated student can then be <b>deleted permanently</b> (payments are kept for your records).</p>
 
             <div class="mt-5 overflow-x-auto rounded-xl border border-line bg-white">
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-line bg-paper text-xs font-black uppercase tracking-wide text-gray-500">
                         <tr>
-                            <th class="px-4 py-3">Email</th>
+                            <th class="px-4 py-3">Student</th>
                             <th class="px-4 py-3">Signed Up</th>
+                            <th class="px-4 py-3">Last Active</th>
                             <th class="px-4 py-3">Role</th>
                             <th class="px-4 py-3">Subscription</th>
                             <th class="px-4 py-3">Progress</th>
                             <th class="px-4 py-3">Quiz Avg</th>
                             <th class="px-4 py-3">Payments</th>
                             <th class="px-4 py-3">Comments</th>
+                            <th class="px-4 py-3"></th>
                         </tr>
                     </thead>
                     <tbody id="studentsBody" class="divide-y divide-line"></tbody>
@@ -169,16 +180,24 @@
                 ? `${fmtPeso(student.totalPaidCentavos)} <span class="text-xs text-gray-400">(${student.paymentCount}x, last ${fmtDate(student.lastPaidAt)})</span>`
                 : '<span class="text-xs text-gray-400">&mdash;</span>';
 
+            const idle = !student.lastSeenAt || (Date.now() - new Date(student.lastSeenAt).getTime()) > 30 * 86400000;
+            const inactive = Boolean(student.deactivatedAt);
+            const action = student.role !== 'student' ? ''
+                : inactive
+                    ? `<button type="button" data-status="restore" data-id="${student.id}" class="text-xs font-black text-emerald-700 hover:underline">Restore</button><br><button type="button" data-status="delete" data-id="${student.id}" data-email="${escapeHtml(student.email)}" class="mt-2 text-xs font-black text-red-700 hover:underline">Delete permanently</button>`
+                    : `<button type="button" data-status="deactivate" data-id="${student.id}" data-email="${escapeHtml(student.email)}" class="text-xs font-black text-red-600 hover:underline">Deactivate</button>`;
             return `
-                <tr class="align-top" data-email="${escapeHtml(student.email.toLowerCase())}" data-active="${student.subscriptionActive}">
-                    <td class="px-4 py-3 font-bold">${escapeHtml(student.email)}</td>
+                <tr class="align-top ${inactive ? 'bg-gray-50 text-gray-400' : ''}" data-email="${escapeHtml((student.email + ' ' + (student.fullName || '')).toLowerCase())}" data-active="${student.subscriptionActive}" data-idle="${idle}" data-inactive="${inactive}">
+                    <td class="px-4 py-3"><p class="font-bold">${escapeHtml(student.fullName || '(no name)')}</p><p class="text-xs text-gray-500">${escapeHtml(student.email)}</p>${inactive ? `<p class="mt-1 text-[11px] font-black text-red-600">Inactive since ${fmtDate(student.deactivatedAt)}${student.deactivatedReason ? ` · ${escapeHtml(student.deactivatedReason)}` : ''}</p>` : ''}</td>
                     <td class="px-4 py-3 text-gray-600">${fmtDate(student.signedUpAt)}</td>
+                    <td class="px-4 py-3 ${idle && !inactive ? 'font-bold text-amber-700' : 'text-gray-600'}">${student.lastSeenAt ? fmtDate(student.lastSeenAt) : 'Never'}</td>
                     <td class="px-4 py-3">${roleBadge}</td>
                     <td class="px-4 py-3">${sub}</td>
                     <td class="px-4 py-3">${renderProgress(student)}</td>
                     <td class="px-4 py-3">${quizCell}</td>
                     <td class="px-4 py-3">${paymentsCell}</td>
                     <td class="px-4 py-3"><a href="student-comments.html?userId=${student.id}" class="text-xs font-bold text-signal hover:underline">Comments</a></td>
+                    <td class="px-4 py-3 whitespace-nowrap">${action}</td>
                 </tr>`;
         }
 
@@ -221,7 +240,7 @@
                 return;
             }
 
-            const { ok, data } = await apiFetch('admin-users');
+            const { ok, data } = await apiFetch('admin-users?includeInactive=1');
             if (!ok) {
                 document.getElementById('loadingState').textContent = (data && data.error) || 'Could not load students.';
                 return;
@@ -230,19 +249,45 @@
             document.getElementById('loadingState').classList.add('hidden');
             document.getElementById('pageState').classList.remove('hidden');
 
-            renderStats(data.students);
+            renderStats(data.students.filter((s) => !s.deactivatedAt));
+            document.getElementById('inactiveCount').textContent = `(${data.inactiveCount || 0})`;
             document.getElementById('studentsBody').innerHTML = data.students.map(renderRow).join('');
+            document.getElementById('studentsBody').addEventListener('click', async (e) => {
+                const btn = e.target.closest('[data-status]');
+                if (!btn) return;
+                const action = btn.dataset.status;
+                let reason = null;
+                if (action === 'deactivate') {
+                    reason = prompt(`Deactivate ${btn.dataset.email}?\n\nThey can't sign in, are removed from their cohorts (calendar + recordings access too) and disappear from admin lists. Nothing is deleted; you can Restore them anytime.\n\nReason (optional, e.g. "dropped out"):`, '');
+                    if (reason === null) return;
+                }
+                let confirmEmail = null;
+                if (action === 'delete') {
+                    confirmEmail = prompt(`PERMANENTLY delete ${btn.dataset.email}?` + String.fromCharCode(10, 10) + 'Their account, progress, quiz attempts, submissions and comments are deleted and cannot be restored. Payments are kept for your records.' + String.fromCharCode(10, 10) + 'Type their email to confirm:', '');
+                    if (confirmEmail === null) return;
+                    if (confirmEmail.trim().toLowerCase() !== btn.dataset.email.toLowerCase()) { alert("The email didn't match. Nothing was deleted."); return; }
+                }
+                btn.disabled = true;
+                btn.textContent = { deactivate: 'Deactivating…', restore: 'Restoring…', delete: 'Deleting…' }[action];
+                const res = await apiFetch('admin-student-status', { method: 'POST', body: JSON.stringify({ userId: btn.dataset.id, action, reason, confirmEmail }) });
+                if (!res.ok) { alert((res.data && res.data.error) || 'Something went wrong.'); btn.disabled = false; return; }
+                location.reload();
+            });
 
             const searchInput = document.getElementById('searchInput');
             const activeOnlyFilter = document.getElementById('activeOnlyFilter');
             function applyFilter() {
                 const q = searchInput.value.trim().toLowerCase();
                 const activeOnly = activeOnlyFilter.checked;
+                const idleOnly = document.getElementById('idleFilter').checked;
+                const showInactive = document.getElementById('inactiveFilter').checked;
                 let visibleCount = 0;
                 document.querySelectorAll('#studentsBody tr').forEach((row) => {
                     const matchesSearch = !q || row.dataset.email.includes(q);
                     const matchesActive = !activeOnly || row.dataset.active === 'true';
-                    const show = matchesSearch && matchesActive;
+                    const matchesIdle = !idleOnly || row.dataset.idle === 'true';
+                    const matchesInactive = showInactive || row.dataset.inactive !== 'true';
+                    const show = matchesSearch && matchesActive && matchesIdle && matchesInactive;
                     row.style.display = show ? '' : 'none';
                     if (show) visibleCount += 1;
                 });
@@ -250,6 +295,9 @@
             }
             searchInput.addEventListener('input', applyFilter);
             activeOnlyFilter.addEventListener('change', applyFilter);
+            document.getElementById('idleFilter').addEventListener('change', applyFilter);
+            document.getElementById('inactiveFilter').addEventListener('change', applyFilter);
+            applyFilter();
         })();
     </script>
 </body>

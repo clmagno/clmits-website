@@ -48,7 +48,7 @@ exports.handler = async (event) => {
                    exists(select 1 from bootcamp_registrations r
                           where lower(r.email) = lower(u.email) and r.offering_slug = ${cohort.course_slug}) as has_booking
             from cohort_enrollments ce join users u on u.id = ce.user_id
-            where ce.cohort_id = ${qs.id}
+            where ce.cohort_id = ${qs.id} and (${Boolean(qs.includeInactive)} or u.deactivated_at is null)
             order by ce.enrolled_at desc
         `;
         return {

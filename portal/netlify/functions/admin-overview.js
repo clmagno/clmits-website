@@ -16,7 +16,7 @@ exports.handler = async (event) => {
 
     const sql = getDb();
 
-    const [{ count: totalStudents }] = await sql`select count(*)::int as count from users where role = 'student'`;
+    const [{ count: totalStudents }] = await sql`select count(*)::int as count from users where role = 'student' and deactivated_at is null`;
     const [{ count: activeSubscriptions }] = await sql`
         select count(*)::int as count from users where subscription_until is not null and subscription_until > now()
     `;
@@ -27,8 +27,9 @@ exports.handler = async (event) => {
     const [{ total: totalRegistrations, paid: paidRegistrations, pending: pendingRegistrations }] = await sql`
         select count(*)::int as total,
                count(*) filter (where status = 'paid')::int as paid,
-               count(*) filter (where status = 'pending')::int as pending
-        from bootcamp_registrations
+               count(*) filter (where status = 'pending'
+                   and not exists (select 1 from inactive_student_emails i where i.email = lower(r.email)))::int as pending
+        from bootcamp_registrations r
     `;
 
     const [{ total: regRevenue }] = await sql`
@@ -51,8 +52,9 @@ exports.handler = async (event) => {
     const pending = await sql`
         select id, full_name, email, phone, offering_slug, tier, tier_label,
                amount_centavos, total_price_centavos, created_at
-        from bootcamp_registrations
+        from bootcamp_registrations r
         where status = 'pending'
+          and not exists (select 1 from inactive_student_emails i where i.email = lower(r.email))
         order by created_at desc
         limit 8
     `;
@@ -79,7 +81,7 @@ exports.handler = async (event) => {
     const signupTrendRows = await sql`
         select to_char(date_trunc('week', created_at), 'YYYY-MM-DD') as week, count(*)::int as count
         from users
-        where role = 'student'
+        where role = 'student' and deactivated_at is null
         group by week
         order by week
     `;

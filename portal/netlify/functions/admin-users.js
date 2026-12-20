@@ -16,12 +16,15 @@ exports.handler = async (event) => {
     }
 
     const sql = getDb();
+    const includeInactive = Boolean((event.queryStringParameters || {}).includeInactive);
 
     const users = await sql`
-        select id, email, created_at, role, subscription_until
+        select id, email, full_name, created_at, role, subscription_until, last_seen_at, deactivated_at, deactivated_reason
         from users
+        where ${includeInactive} or deactivated_at is null
         order by created_at desc
     `;
+    const [{ inactive: inactiveCount }] = await sql`select count(*)::int as inactive from users where deactivated_at is not null`;
 
     const courseTotals = await sql`
         select c.id, c.slug, c.title, count(m.id)::int as total_modules
@@ -79,7 +82,11 @@ exports.handler = async (event) => {
         return {
             id: u.id,
             email: u.email,
+            fullName: u.full_name,
             role: u.role,
+            lastSeenAt: u.last_seen_at,
+            deactivatedAt: u.deactivated_at,
+            deactivatedReason: u.deactivated_reason,
             signedUpAt: u.created_at,
             subscriptionActive,
             subscriptionUntil: u.subscription_until,
@@ -96,6 +103,6 @@ exports.handler = async (event) => {
     return {
         statusCode: 200,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ students, courses: courseTotals.map((c) => ({ slug: c.slug, title: c.title })) })
+        body: JSON.stringify({ students, inactiveCount, courses: courseTotals.map((c) => ({ slug: c.slug, title: c.title })) })
     };
 };

@@ -4,6 +4,7 @@ const { getBook } = require('./_lib/bookPricing');
 const { bookPurchaseEmail } = require('./_lib/emailTemplates');
 const { sendMail } = require('./_lib/email');
 const { notifyAdmins } = require('./_lib/adminNotify');
+const { pushEntitlement } = require('./_lib/tuklas');
 
 // NOTE: PayMongo's exact event payload shape for checkout sessions isn't something
 // I could verify from official docs at build time. This handler is written against
@@ -51,7 +52,7 @@ exports.handler = async (event) => {
     const sql = getDb();
     const checkoutSessionId = resource.id;
 
-    // This single webhook endpoint handles three different payment records,
+    // This single webhook endpoint handles several different payment records,
     // each in its own table. Try each in turn (idempotent: only acts, and
     // only once, on a row still pending) until one matches.
     const [paidRow] = await sql`
@@ -72,6 +73,30 @@ exports.handler = async (event) => {
             kind: 'payment',
             title: `Subscription paid: ${(subUser && subUser.full_name) || 'a student'}`,
             body: `${subUser ? subUser.email : ''} · ${paidRow.period_days} days of access`,
+            link: '/admin/students.html'
+        });
+        return { statusCode: 200, body: 'OK' };
+    }
+
+    const [paidTuklas] = await sql`
+        update tuklas_payments
+        set status = 'paid', paid_at = now()
+        where paymongo_checkout_session_id = ${checkoutSessionId} and status = 'pending'
+        returning user_id, period_days
+    `;
+
+    if (paidTuklas) {
+        const [tuklasUser] = await sql`
+            update users
+            set tuklas_until = greatest(coalesce(tuklas_until, now()), now()) + (${paidTuklas.period_days} || ' days')::interval
+            where id = ${paidTuklas.user_id}
+            returning id, email, full_name, tuklas_until
+        `;
+        if (tuklasUser) await pushEntitlement(tuklasUser);
+        await notifyAdmins(sql, {
+            kind: 'payment',
+            title: `Tuklas Family paid: ${(tuklasUser && tuklasUser.full_name) || 'a parent'}`,
+            body: `${tuklasUser ? tuklasUser.email : ''} · ${paidTuklas.period_days} days of Tuklas`,
             link: '/admin/students.html'
         });
         return { statusCode: 200, body: 'OK' };

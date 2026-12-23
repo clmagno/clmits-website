@@ -19,6 +19,13 @@ async function apiFetch(path, options) {
     return { ok: res.ok, status: res.status, data };
 }
 
+// Where to go after signing in or up: only a path on this site (never
+// another origin, e.g. ?next=https://example.com or //example.com).
+function safeNext(fallback) {
+    const next = new URLSearchParams(window.location.search).get('next') || '';
+    return /^\/(?![\/\\])/.test(next) ? next : fallback;
+}
+
 async function getSession() {
     const { ok, data } = await apiFetch('me');
     return ok ? data : null;

@@ -63,12 +63,19 @@
             </form>
 
             <p class="mt-6 text-center text-sm text-gray-600">
-                Already have an account? <a href="login.html" class="font-black text-ink hover:text-signal">Sign in</a>
+                Already have an account? <a href="login.html" id="signinLink" class="font-black text-ink hover:text-signal">Sign in</a>
             </p>
         </div>
     </div>
 
     <script src="js/portal.js"></script>
+    <script>
+        // Keep ?next= when switching between sign in and sign up.
+        (() => {
+            const next = safeNext(null);
+            if (next) document.getElementById('signinLink').href += '?next=' + encodeURIComponent(next);
+        })();
+    </script>
     <script>
         const formOpenedAt = Date.now();
         document.getElementById('signupForm').addEventListener('submit', async (e) => {
@@ -101,7 +108,7 @@
                 return;
             }
 
-            window.location.href = 'dashboard.html';
+            window.location.href = safeNext('dashboard.html');
         });
     </script>
 </body>

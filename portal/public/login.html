@@ -55,12 +55,19 @@
             </form>
 
             <p class="mt-6 text-center text-sm text-gray-600">
-                No account yet? <a href="signup.html" class="font-black text-ink hover:text-signal">Create one free</a>
+                No account yet? <a href="signup.html" id="signupLink" class="font-black text-ink hover:text-signal">Create one free</a>
             </p>
         </div>
     </div>
 
     <script src="js/portal.js"></script>
+    <script>
+        // Keep ?next= when switching between sign in and sign up.
+        (() => {
+            const next = safeNext(null);
+            if (next) document.getElementById('signupLink').href += '?next=' + encodeURIComponent(next);
+        })();
+    </script>
     <script>
         // Carry the typed email over to the forgot-password form.
         document.getElementById('forgotLink').addEventListener('click', (e) => {
@@ -91,8 +98,7 @@
                 return;
             }
 
-            const params = new URLSearchParams(window.location.search);
-            window.location.href = params.get('next') || 'dashboard.html';
+            window.location.href = safeNext('dashboard.html');
         });
     </script>
 </body>

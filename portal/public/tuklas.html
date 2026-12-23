@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-QBSRH8GYGQ"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-QBSRH8GYGQ');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Tuklas Family | CL Magno I.T. Solutions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { ink: '#050505', graphite: '#171717', paper: '#f7f7f7', line: '#dddddd', signal: '#0f8ec2', tnavy: '#1B2B4B', tsun: '#FFC83D', tsky: '#DDF1FF' } } }
+        }
+    </script>
+    <style>
+        body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen bg-paper text-ink antialiased">
+    <nav class="border-b border-line bg-white">
+        <div class="mx-auto flex h-16 max-w-5xl items-center justify-between px-5">
+            <a href="dashboard.html?stay=1" class="inline-flex items-center gap-2 text-sm font-black tracking-tight hover:text-signal">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                Your Dashboard
+            </a>
+        </div>
+    </nav>
+
+    <main class="mx-auto max-w-xl px-5 py-12">
+        <div class="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_8px_0_rgba(0,0,0,0.08)]">
+            <img src="img/tuklas/tuklas-link-preview-1200x630.png" alt="Tuklas: exam o libro, gawing reviewer" class="block w-full" width="1200" height="630">
+            <div class="p-8">
+                <span class="rounded-md bg-tnavy px-3 py-1 text-[11px] font-black text-tsun">Tuklas Family</span>
+                <h1 class="mt-5 text-3xl font-black tracking-tight">&#8369;299<span class="text-base font-bold text-gray-500"> / 30 days</span></h1>
+                <p class="mt-2 text-sm leading-6 text-gray-600">Isang bayad para sa buong pamilya, kahit ilang anak. Pay by GCash, Maya, card, or QR Ph.</p>
+
+                <ul class="mt-6 space-y-2 text-sm text-gray-700">
+                    <li class="flex gap-2"><span class="text-signal">&check;</span> Walang limit na reviewer mula sa lumang exam</li>
+                    <li class="flex gap-2"><span class="text-signal">&check;</span> Walang limit na lesson mula sa pahina ng libro</li>
+                    <li class="flex gap-2"><span class="text-signal">&check;</span> Mistake replay, flashcards, practice, at Boss Battle</li>
+                    <li class="flex gap-2"><span class="text-signal">&check;</span> Gumagana sa phone, tablet, at laptop</li>
+                    <li class="flex gap-2"><span class="text-signal">&check;</span> 30 araw bawat bayad. Mag-renew kahit kailan, walang auto-charge</li>
+                </ul>
+                <p class="mt-4 rounded-lg bg-tsky px-4 py-3 text-sm text-tnavy"><b>Libre ang unang reviewer o lesson.</b> Buksan ang Tuklas at subukan muna bago mag-subscribe.</p>
+
+                <div id="status" class="mt-6 hidden rounded-xl border p-4 text-sm" role="status"></div>
+                <p id="formError" class="mt-6 hidden rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-700" role="alert"></p>
+
+                <div class="mt-6 grid gap-3 sm:grid-cols-2">
+                    <button type="button" id="openBtn" class="rounded-xl bg-tsun px-6 py-3.5 text-sm font-black text-tnavy transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-black/10">
+                        Buksan ang Tuklas
+                    </button>
+                    <button type="button" id="subscribeBtn" class="rounded-xl bg-ink px-6 py-3.5 text-sm font-black text-white transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-black/10">
+                        Mag-subscribe (&#8369;299)
+                    </button>
+                </div>
+                <p class="mt-4 text-center text-xs text-gray-500">Payment goes through PayMongo's secure checkout.</p>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/portal.js"></script>
+    <script>
+        (async () => {
+            const session = await requireAuth();
+            if (!session) return;
+
+            const statusEl = document.getElementById('status');
+            const errorEl = document.getElementById('formError');
+            const subscribeBtn = document.getElementById('subscribeBtn');
+            const openBtn = document.getElementById('openBtn');
+            const fmt = (d) => new Date(d).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' });
+            const showError = (msg) => { errorEl.textContent = msg; errorEl.classList.remove('hidden'); };
+
+            function render(s) {
+                statusEl.classList.remove('hidden');
+                if (s && s.active) {
+                    statusEl.className = 'mt-6 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-gray-700';
+                    statusEl.innerHTML = `<b class="text-green-700">Active.</b> Tuklas Family hanggang <b>${fmt(s.until)}</b>.`;
+                    subscribeBtn.textContent = 'Mag-renew (+30 araw)';
+                } else {
+                    statusEl.className = 'mt-6 rounded-xl border border-line bg-paper p-4 text-sm text-gray-700';
+                    statusEl.innerHTML = s && s.until
+                        ? `Natapos ang subscription noong <b>${fmt(s.until)}</b>.`
+                        : 'Wala pang subscription. Libre ang unang reviewer o lesson.';
+                }
+            }
+
+            async function load() {
+                const { ok, data } = await apiFetch('tuklas-status');
+                if (ok) render(data);
+                return ok ? data : null;
+            }
+
+            let s = await load();
+            // Back from checkout: the payment webhook can take a few seconds.
+            if (new URLSearchParams(location.search).has('paid') && !(s && s.active)) {
+                statusEl.classList.remove('hidden');
+                statusEl.textContent = 'Kinukumpirma ang bayad...';
+                for (let i = 0; i < 10 && !(s && s.active); i++) {
+                    await new Promise((r) => setTimeout(r, 3000));
+                    s = await load();
+                }
+                if (!(s && s.active)) statusEl.textContent = 'Hindi pa namin natatanggap ang kumpirmasyon. I-refresh ang page pagkalipas ng ilang minuto.';
+            }
+
+            openBtn.addEventListener('click', async () => {
+                errorEl.classList.add('hidden');
+                openBtn.disabled = true;
+                openBtn.textContent = 'Binubuksan...';
+                const { ok, data } = await apiFetch('tuklas-open', { method: 'POST' });
+                if (!ok || !data || !data.url) {
+                    showError((data && data.error) || 'Hindi mabuksan ang Tuklas. Subukan ulit.');
+                    openBtn.disabled = false;
+                    openBtn.textContent = 'Buksan ang Tuklas';
+                    return;
+                }
+                window.location.href = data.url;
+            });
+
+            subscribeBtn.addEventListener('click', async () => {
+                errorEl.classList.add('hidden');
+                subscribeBtn.disabled = true;
+                const label = subscribeBtn.textContent;
+                subscribeBtn.textContent = 'Starting checkout...';
+                const { ok, data } = await apiFetch('tuklas-checkout', { method: 'POST' });
+                if (!ok || !data || !data.checkoutUrl) {
+                    showError((data && data.error) || 'Could not start checkout. Try again.');
+                    subscribeBtn.disabled = false;
+                    subscribeBtn.textContent = label;
+                    return;
+                }
+                window.location.href = data.checkoutUrl;
+            });
+        })();
+    </script>
+</body>
+</html>

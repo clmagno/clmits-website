@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-QBSRH8GYGQ"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-QBSRH8GYGQ');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tuklas: turn your child's old exams into a game | CL Magno I.T. Solutions</title>
+    <meta name="description" content="Snap a photo of an old exam or a few book pages. Tuklas turns it into an animated reviewer for Grade 1 to 6. Your first one is free; PHP 299 for 30 days for the whole family.">
+    <!-- Facebook / Messenger link preview -->
+    <meta property="og:title" content="Tuklas: ang lumang exam, gawing larong reviewer 🦎">
+    <meta property="og:description" content="Animated na reviewer para sa Grade 1 hanggang 6, mula sa lumang exam o pahina ng libro. Libre ang una. ₱299 / 30 araw para sa buong pamilya.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://clmits.com/tuklas.html">
+    <meta property="og:image" content="https://clmits.com/img/tuklas/tuklas-link-preview-1200x630.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Tuklas: exam o libro, gawing reviewer">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="https://clmits.com/tuklas.html">
+    <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32x32.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { ink: '#050505', graphite: '#171717', paper: '#f7f7f7', line: '#dddddd', signal: '#0f8ec2' } } }
+        }
+    </script>
+    <style>
+        body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+        .shot { border: 6px solid #fff; border-radius: 1.25rem; box-shadow: 0 18px 40px rgba(5, 5, 5, .14); overflow: hidden; background: #fff; }
+        .shot img { display: block; width: 100%; height: auto; }
+        mark { background: linear-gradient(transparent 60%, #fbbf24 60%, #fbbf24 92%, transparent 92%); color: inherit; }
+    </style>
+</head>
+<body class="min-h-screen bg-amber-50 text-ink antialiased">
+    <nav class="sticky top-0 z-50 border-b border-line/80 bg-white/95 backdrop-blur-xl">
+        <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5">
+            <a href="index.html" class="flex shrink-0 items-center gap-3" aria-label="CL Magno I.T. Solutions home">
+                <img src="img/clmits.png" alt="CLMITS logo" class="h-10 w-10 rounded-xl object-contain">
+                <span class="hidden text-sm font-black tracking-tight sm:inline sm:text-base">CL Magno I.T. Solutions</span>
+            </a>
+            <div class="flex items-center gap-4 text-sm font-bold">
+                <a href="https://portal.clmits.com/login.html?next=/tuklas.html" class="hover:text-signal">Sign In</a>
+                <a href="https://portal.clmits.com/signup.html?next=/tuklas.html" class="rounded-full bg-ink px-4 py-2 font-black text-white transition hover:-translate-y-0.5">Try it free</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <header class="mx-auto grid max-w-6xl items-center gap-10 px-5 py-14 lg:grid-cols-2 lg:py-20">
+            <div>
+                <span class="rounded-md bg-amber-400 px-3 py-1 text-[11px] font-black uppercase tracking-wide">🦎 Tuklas · Grade 1 to 6</span>
+                <h1 class="mt-6 text-4xl font-black leading-[1.02] tracking-[-0.04em] sm:text-6xl">Turn your child's old exams into a <mark>game they want to play</mark>.</h1>
+                <p class="mt-6 max-w-xl text-lg leading-8 text-gray-700">Take a photo of a past exam, a quiz, or a few pages of the school book. Tuklas finds the mistakes, explains each one step by step, and practices with your child until they're ready. In Taglish, Filipino or English.</p>
+                <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+                    <a href="https://portal.clmits.com/signup.html?next=/tuklas.html" class="inline-flex items-center justify-center rounded-xl bg-ink px-7 py-3.5 text-sm font-black text-white transition hover:-translate-y-0.5 hover:shadow-lg">🎁 Try your first one free</a>
+                    <a href="#how" class="inline-flex items-center justify-center rounded-xl border border-ink bg-white px-7 py-3.5 text-sm font-black transition hover:-translate-y-0.5">How it works</a>
+                </div>
+                <p class="mt-4 text-sm text-gray-500">Free for your first reviewer or lesson. Then ₱299 for 30 days, for the whole family.</p>
+            </div>
+            <div class="shot rotate-1"><img src="img/tuklas/exam-map.webp" alt="Exam map: every item of the exam, right or wrong, grouped by topic" width="1280" height="721"></div>
+        </header>
+
+        <section id="how" class="bg-white py-16">
+            <div class="mx-auto max-w-6xl px-5">
+                <h2 class="text-center text-3xl font-black tracking-[-0.03em] sm:text-4xl">Three steps</h2>
+                <div class="mt-10 grid gap-6 sm:grid-cols-3">
+                    <div class="rounded-2xl bg-amber-50 p-6"><div class="text-3xl">📸</div><h3 class="mt-3 text-lg font-black">1. Snap the exam or book</h3><p class="mt-2 text-sm leading-6 text-gray-600">Phone photos or a PDF. Checked exams are best: Tuklas sees which items were wrong.</p></div>
+                    <div class="rounded-2xl bg-amber-50 p-6"><div class="text-3xl">✨</div><h3 class="mt-3 text-lg font-black">2. Tuklas builds the lesson</h3><p class="mt-2 text-sm leading-6 text-gray-600">A few minutes later: topic reviews, mistake replays, flashcards and practice made for that exam.</p></div>
+                    <div class="rounded-2xl bg-amber-50 p-6"><div class="text-3xl">⚔️</div><h3 class="mt-3 text-lg font-black">3. Your child plays</h3><p class="mt-2 text-sm leading-6 text-gray-600">Stars, a Boss Battle and a readiness score, on a phone, tablet or laptop.</p></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="mx-auto max-w-6xl space-y-16 px-5 py-16">
+            <div class="grid items-center gap-8 lg:grid-cols-2">
+                <div class="shot"><img src="img/tuklas/mistake-replay.webp" alt="Mistake replay: the wrong answer corrected step by step" width="1280" height="721" loading="lazy"></div>
+                <div><span class="text-xs font-black uppercase tracking-wide text-amber-700">From past exams</span><h3 class="mt-2 text-3xl font-black tracking-tight">Every mistake, replayed and fixed</h3><p class="mt-3 leading-7 text-gray-700">Tuklas shows where your child went wrong and walks through the right way, one step at a time, using the actual question from the exam.</p></div>
+            </div>
+            <div class="grid items-center gap-8 lg:grid-cols-2">
+                <div class="lg:order-2 shot"><img src="img/tuklas/book-lesson.webp" alt="A lesson from book pages: the parts of a plant" width="1280" height="721" loading="lazy"></div>
+                <div><span class="text-xs font-black uppercase tracking-wide text-amber-700">From book pages</span><h3 class="mt-2 text-3xl font-black tracking-tight">The book lesson, explained</h3><p class="mt-3 leading-7 text-gray-700">No exam yet? Snap the pages of the school book. Tuklas turns them into an animated explanation with pictures and quizzes, so the lesson really sinks in.</p></div>
+            </div>
+            <div class="grid items-center gap-8 lg:grid-cols-2">
+                <div class="shot"><img src="img/tuklas/boss-battle.webp" alt="Boss Battle: answer questions to defeat the boss" width="1280" height="721" loading="lazy"></div>
+                <div><span class="text-xs font-black uppercase tracking-wide text-amber-700">Practice</span><h3 class="mt-2 text-3xl font-black tracking-tight">A Boss Battle at the end</h3><p class="mt-3 leading-7 text-gray-700">Answer the questions to beat the boss. There's also practice for only the topics that are still weak, and parents see a readiness score for each topic.</p></div>
+            </div>
+        </section>
+
+        <section class="bg-white py-16">
+            <div class="mx-auto max-w-3xl px-5">
+                <h2 class="text-center text-3xl font-black tracking-[-0.03em] sm:text-4xl">One price for the whole family</h2>
+                <div class="mt-10 grid gap-6 sm:grid-cols-2">
+                    <div class="flex flex-col rounded-2xl border border-line p-6"><h3 class="text-xl font-black">Free</h3><div class="mt-2 text-4xl font-black">₱0</div>
+                        <ul class="mt-4 flex-1 list-disc space-y-1 pl-5 text-sm text-gray-700"><li>1 reviewer or lesson</li><li>Every game: stars, flashcards, Boss Battle</li><li>Sample lessons</li></ul>
+                        <a href="https://portal.clmits.com/signup.html?next=/tuklas.html" class="mt-6 inline-flex justify-center rounded-xl border border-ink px-5 py-3 text-sm font-black">Try it</a></div>
+                    <div class="flex flex-col rounded-2xl border-4 border-amber-400 p-6 shadow-lg"><h3 class="text-xl font-black">Tuklas Family</h3><div class="mt-2 text-4xl font-black">₱299 <span class="text-base font-bold text-gray-500">/ 30 days</span></div>
+                        <ul class="mt-4 flex-1 list-disc space-y-1 pl-5 text-sm text-gray-700"><li>Unlimited reviewers and lessons</li><li>Up to 8 kids</li><li>No auto-charge: you renew when you want</li></ul>
+                        <a href="https://portal.clmits.com/signup.html?next=/tuklas.html" class="mt-6 inline-flex justify-center rounded-xl bg-ink px-5 py-3 text-sm font-black text-white">Start free</a></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="mx-auto max-w-3xl px-5 py-16 text-center">
+            <h2 class="text-2xl font-black tracking-tight">Know a parent with an exam coming up?</h2>
+            <p class="mt-2 text-gray-600">Share Tuklas with them.</p>
+            <div class="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+                <button type="button" onclick="shareTuklas('facebook', this)" class="inline-flex items-center justify-center rounded-xl bg-[#1877F2] px-6 py-3 text-sm font-black text-white transition hover:-translate-y-0.5">Share on Facebook</button>
+                <button type="button" onclick="shareTuklas('copy', this)" class="inline-flex items-center justify-center rounded-xl border border-ink bg-white px-6 py-3 text-sm font-black transition hover:-translate-y-0.5">Copy post text</button>
+            </div>
+            <p class="mt-8 text-sm text-gray-500">Already a member? <a href="https://portal.clmits.com/login.html?next=/tuklas.html" class="font-bold text-signal hover:underline">Sign in</a> · <a href="https://tuklas.clmits.com/#/welcome" class="font-bold text-signal hover:underline">More about Tuklas (Filipino)</a></p>
+        </section>
+    </main>
+
+    <footer class="bg-ink py-8 text-center text-sm text-white/60">
+        <a href="index.html" class="hover:text-white">CL Magno I.T. Solutions</a> · <a href="privacy.html" class="hover:text-white">Privacy</a> · <a href="terms.html" class="hover:text-white">Terms</a>
+    </footer>
+
+    <script>
+        // Facebook's sharer only takes a link (the preview comes from this
+        // page's og: tags) and can't pre-fill post text, so "Copy post text"
+        // puts a ready caption with the link on the clipboard.
+        const TUKLAS_SHARE = {
+            url: 'https://clmits.com/tuklas.html',
+            caption: "🦎 May exam na naman ang anak mo? Gawin nating laro ang review!\n\nKunan lang ng litrato ang lumang exam o quiz (o mga pahina ng libro), at gagawin ito ng Tuklas na animated na reviewer para sa Grade 1 hanggang 6.\n\n✅ Hinahanap ang mga mali at itinatama nang step-by-step\n✅ Flashcards, practice, at Boss Battle sa dulo\n✅ Makikita mo kung handa na ang anak mo sa bawat topic\n✅ Taglish, Filipino, o English\n\n🎁 LIBRE ang unang reviewer o lesson.\n💛 ₱299 / 30 araw para sa buong pamilya. Walang auto-charge.\n\nSubukan na 👇\n"
+        };
+        async function shareTuklas(how, btn) {
+            if (window.gtag) gtag('event', 'share', { method: how, content_type: 'product', item_id: 'tuklas' });
+            if (how === 'facebook') {
+                window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(TUKLAS_SHARE.url)}`, 'fbshare', 'width=640,height=560');
+                return;
+            }
+            const text = TUKLAS_SHARE.caption + TUKLAS_SHARE.url;
+            try {
+                await navigator.clipboard.writeText(text);
+                btn.textContent = 'Copied! Paste it in your post';
+            } catch (err) {
+                window.prompt('Copy this post text:', text);
+            }
+            setTimeout(() => { btn.textContent = 'Copy post text'; }, 2500);
+        }
+    </script>
+</body>
+</html>

@@ -85,41 +85,41 @@
 
     <nav class="sticky top-0 z-50 border-b border-line/80 bg-white/95 backdrop-blur-xl">
         <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-6 lg:px-8">
-            <a href="#home" class="group flex items-center gap-3" aria-label="CL Magno I.T. Solutions home">
+            <a href="#home" class="group flex shrink-0 items-center gap-3" aria-label="CL Magno I.T. Solutions home">
                 <img src="img/clmits.png" alt="CLMITS logo" class="h-11 w-11 rounded-xl object-contain transition-transform group-hover:-translate-y-0.5 sm:h-12 sm:w-12" loading="eager">
                 <span class="text-sm font-black tracking-tight sm:text-base">CL Magno I.T. Solutions</span>
             </a>
 
-            <div class="hidden items-center gap-7 text-sm font-bold md:flex">
+            <div class="hidden items-center gap-5 text-sm font-bold xl:flex">
                 <a href="#services" class="hover:text-signal">App Development</a>
                 <a href="#work" class="hover:text-signal">Our Work</a>
                 <a href="#bootcamps" class="hover:text-signal">Bootcamps</a>
                 <a href="#books" class="hover:text-signal">Books</a>
-                <a href="#tuklas" class="hover:text-signal">Tuklas for Kids</a>
+                <a href="#tuklas" class="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3 py-1 font-black text-ink transition hover:bg-amber-300">Tuklas <span class="rounded-full bg-ink px-1.5 py-0.5 text-[9px] uppercase leading-none tracking-wide text-amber-300">New</span></a>
                 <a href="jobs.html" class="hover:text-signal">Jobs</a>
                 <a href="downloads.html" class="hover:text-signal">Downloads</a>
                 <a href="#contact" class="hover:text-signal">Contact</a>
             </div>
 
-            <div class="hidden items-center gap-5 md:flex">
+            <div class="hidden shrink-0 items-center gap-5 xl:flex">
                 <a href="https://portal.clmits.com/login.html" class="text-sm font-bold hover:text-signal">Sign In</a>
                 <a href="#contact" class="rounded-full bg-ink px-5 py-2.5 text-sm font-black text-white transition hover:-translate-y-0.5 hover:shadow-lg">
                     Start a Project
                 </a>
             </div>
 
-            <button id="menuButton" type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white md:hidden" aria-label="Open navigation menu" aria-expanded="false">
+            <button id="menuButton" type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white xl:hidden" aria-label="Open navigation menu" aria-expanded="false">
                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M4 12h16M4 17h16" /></svg>
             </button>
         </div>
-        <div id="mobileMenu" class="hidden border-t border-line bg-white px-5 py-4 md:hidden">
+        <div id="mobileMenu" class="hidden border-t border-line bg-white px-5 py-4 xl:hidden">
             <div class="grid gap-3 text-sm font-bold">
                 <a href="#services" class="rounded-xl px-3 py-2 hover:bg-gray-100">App Development</a>
                 <a href="#work" class="rounded-xl px-3 py-2 hover:bg-gray-100">Our Work</a>
                 <a href="#bootcamps" class="rounded-xl px-3 py-2 hover:bg-gray-100">Bootcamps</a>
                 <a href="#preview" class="rounded-xl px-3 py-2 hover:bg-gray-100">Self-Paced</a>
                 <a href="#books" class="rounded-xl px-3 py-2 hover:bg-gray-100">Books</a>
-                <a href="#tuklas" class="rounded-xl px-3 py-2 hover:bg-gray-100">Tuklas for Kids</a>
+                <a href="#tuklas" class="flex items-center justify-between rounded-xl bg-amber-100 px-3 py-2 font-black hover:bg-amber-200">🦎 Tuklas for Kids <span class="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] uppercase">New</span></a>
                 <a href="jobs.html" class="rounded-xl px-3 py-2 hover:bg-gray-100">Jobs</a>
                 <a href="downloads.html" class="rounded-xl px-3 py-2 hover:bg-gray-100">Downloads</a>
                 <a href="#contact" class="rounded-xl px-3 py-2 hover:bg-gray-100">Contact</a>
@@ -133,6 +133,11 @@
             <div class="absolute inset-y-0 right-0 hidden w-1/2 bg-[radial-gradient(circle_at_75%_30%,rgba(15,142,194,0.16),transparent_32%),linear-gradient(90deg,transparent,#f4f4f4)] lg:block"></div>
             <div class="mx-auto grid min-h-[calc(100vh-4rem)] max-w-7xl items-center gap-12 px-5 py-20 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:px-8 lg:py-24">
                 <div class="relative z-10">
+                    <a href="#tuklas" class="group mb-6 flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border-2 border-amber-400 bg-amber-50 py-2 pl-2 pr-4 text-sm font-bold text-ink shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
+                        <span class="rounded-xl bg-amber-400 px-2.5 py-1 text-[11px] font-black uppercase tracking-wide">New</span>
+                        <span><span aria-hidden="true">🦎</span> <strong class="font-black">Tuklas</strong>: turn your child's old exams into a game</span>
+                        <span class="font-black text-amber-700 group-hover:underline">Try free →</span>
+                    </a>
                     <div class="mb-8 inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-xs font-black uppercase tracking-[0.22em] text-gray-700 shadow-sm">
                         Apps • Data • Training
                     </div>
@@ -209,6 +214,61 @@
                 </div>
             </div>
         </header>
+
+        <section id="tuklas" class="overflow-hidden bg-amber-50 py-16 sm:py-20">
+            <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
+                <div class="grid items-center gap-12 lg:grid-cols-2">
+                    <div>
+                        <span class="rounded-md bg-amber-400 px-4 py-1.5 text-[11px] font-black text-ink">NEW · FOR PARENTS</span>
+                        <h2 class="mt-6 text-4xl font-black tracking-[-0.04em] text-ink sm:text-5xl">Tuklas: a reviewer your child will actually want to play</h2>
+                        <p class="mt-5 max-w-xl text-base leading-7 text-gray-700">
+                            Take a photo of an old exam or a few pages of the school book. Tuklas reads it and turns it into an animated lesson for Grade 1 to 6: a map of what the exam covered, a replay of every mistake, flashcards, practice and a Boss Battle. Explained in Taglish, Filipino or English.
+                        </p>
+                        <ul class="mt-6 grid gap-3 text-sm font-bold text-ink sm:grid-cols-2">
+                            <li class="flex gap-2"><span aria-hidden="true">📄</span> From past exams and quizzes</li>
+                            <li class="flex gap-2"><span aria-hidden="true">📖</span> From book pages, too</li>
+                            <li class="flex gap-2"><span aria-hidden="true">🎯</span> Focuses on what they got wrong</li>
+                            <li class="flex gap-2"><span aria-hidden="true">📈</span> Shows parents how ready they are</li>
+                        </ul>
+
+                        <div class="mt-8 rounded-2xl border border-amber-300 bg-white p-6 shadow-sm">
+                            <div class="flex flex-wrap items-end gap-x-3 gap-y-1">
+                                <span class="text-4xl font-black tracking-tight text-ink">₱299</span>
+                                <span class="pb-1 text-sm font-bold text-gray-500">/ 30 days · one price for the whole family</span>
+                            </div>
+                            <p class="mt-2 text-sm leading-6 text-gray-600">Unlimited reviewers and lessons for all your kids. <strong class="text-ink">Your first one is free</strong>, no payment needed to try it.</p>
+                            <div class="mt-5 flex flex-wrap gap-3">
+                                <a href="https://portal.clmits.com/signup.html?next=/tuklas.html" class="inline-flex items-center justify-center rounded-xl bg-ink px-6 py-3 text-sm font-black text-white transition hover:-translate-y-0.5 hover:shadow-lg">Try it free</a>
+                                <a href="https://portal.clmits.com/login.html?next=/tuklas.html" class="inline-flex items-center justify-center rounded-xl border border-ink bg-white px-6 py-3 text-sm font-black text-ink transition hover:-translate-y-0.5">I have an account</a>
+                            </div>
+                            <a href="https://tuklas.clmits.com/#/welcome" class="mt-4 inline-block text-sm font-black text-amber-700 hover:underline">See how Tuklas works →</a>
+                        </div>
+                    </div>
+
+                    <div class="relative">
+                        <img src="img/tuklas/tuklas-square-1080x1080.png" alt="Tuklas turns a child's past exam into an animated reviewer with a Boss Battle" width="1080" height="1080" loading="lazy" class="w-full rounded-3xl shadow-2xl">
+                    </div>
+                </div>
+
+                <div class="mt-14 grid gap-6 sm:grid-cols-3">
+                    <div class="rounded-2xl bg-white p-6 shadow-sm">
+                        <div class="text-3xl" aria-hidden="true">📸</div>
+                        <h3 class="mt-3 text-lg font-black text-ink">1. Snap the exam or book</h3>
+                        <p class="mt-2 text-sm leading-6 text-gray-600">Phone photos or a PDF. Checked exams are best: Tuklas sees which items were wrong.</p>
+                    </div>
+                    <div class="rounded-2xl bg-white p-6 shadow-sm">
+                        <div class="text-3xl" aria-hidden="true">✨</div>
+                        <h3 class="mt-3 text-lg font-black text-ink">2. Tuklas builds the lesson</h3>
+                        <p class="mt-2 text-sm leading-6 text-gray-600">A few minutes later: topic reviews, mistake replays, flashcards and practice made for that exam.</p>
+                    </div>
+                    <div class="rounded-2xl bg-white p-6 shadow-sm">
+                        <div class="text-3xl" aria-hidden="true">⚔️</div>
+                        <h3 class="mt-3 text-lg font-black text-ink">3. Your child plays</h3>
+                        <p class="mt-2 text-sm leading-6 text-gray-600">Stars, a Boss Battle and a readiness score, on a phone, tablet or laptop.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
 
         <section id="services" class="bg-white">
             <div class="dark-radial grid-bg border-y border-ink px-5 py-16 text-center text-white sm:px-6 lg:px-8">
@@ -927,60 +987,6 @@
                 <div class="mt-10 rounded-2xl border border-signal/30 bg-signal/10 p-6 text-center sm:flex sm:items-center sm:justify-between sm:gap-6 sm:text-left">
                     <p class="text-sm leading-6 text-white/85"><strong class="text-white">Want the structured, mentor-led version?</strong> The Cloud + Data Engineering Track covers everything in these books, live, with hands-on cloud labs and direct feedback.</p>
                     <a href="#bootcamps" class="mt-4 inline-flex shrink-0 items-center justify-center rounded-lg bg-signal px-6 py-3 text-sm font-black text-white transition hover:-translate-y-0.5 sm:mt-0">See the Bootcamp</a>
-                </div>
-            </div>
-        </section>
-
-        <section id="tuklas" class="overflow-hidden bg-amber-50 py-16 sm:py-20">
-            <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
-                <div class="grid items-center gap-12 lg:grid-cols-2">
-                    <div>
-                        <span class="rounded-md bg-amber-400 px-4 py-1.5 text-[11px] font-black text-ink">NEW · FOR PARENTS</span>
-                        <h2 class="mt-6 text-4xl font-black tracking-[-0.04em] text-ink sm:text-5xl">Tuklas: a reviewer your child will actually want to play</h2>
-                        <p class="mt-5 max-w-xl text-base leading-7 text-gray-700">
-                            Take a photo of an old exam or a few pages of the school book. Tuklas reads it and turns it into an animated lesson for Grade 1 to 6: a map of what the exam covered, a replay of every mistake, flashcards, practice and a Boss Battle. Explained in Taglish, Filipino or English.
-                        </p>
-                        <ul class="mt-6 grid gap-3 text-sm font-bold text-ink sm:grid-cols-2">
-                            <li class="flex gap-2"><span aria-hidden="true">📄</span> From past exams and quizzes</li>
-                            <li class="flex gap-2"><span aria-hidden="true">📖</span> From book pages, too</li>
-                            <li class="flex gap-2"><span aria-hidden="true">🎯</span> Focuses on what they got wrong</li>
-                            <li class="flex gap-2"><span aria-hidden="true">📈</span> Shows parents how ready they are</li>
-                        </ul>
-
-                        <div class="mt-8 rounded-2xl border border-amber-300 bg-white p-6 shadow-sm">
-                            <div class="flex flex-wrap items-end gap-x-3 gap-y-1">
-                                <span class="text-4xl font-black tracking-tight text-ink">₱299</span>
-                                <span class="pb-1 text-sm font-bold text-gray-500">/ 30 days · one price for the whole family</span>
-                            </div>
-                            <p class="mt-2 text-sm leading-6 text-gray-600">Unlimited reviewers and lessons for all your kids. <strong class="text-ink">Your first one is free</strong>, no payment needed to try it.</p>
-                            <div class="mt-5 flex flex-wrap gap-3">
-                                <a href="https://portal.clmits.com/signup.html?next=/tuklas.html" class="inline-flex items-center justify-center rounded-xl bg-ink px-6 py-3 text-sm font-black text-white transition hover:-translate-y-0.5 hover:shadow-lg">Try it free</a>
-                                <a href="https://portal.clmits.com/login.html?next=/tuklas.html" class="inline-flex items-center justify-center rounded-xl border border-ink bg-white px-6 py-3 text-sm font-black text-ink transition hover:-translate-y-0.5">I have an account</a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="relative">
-                        <img src="img/tuklas/tuklas-square-1080x1080.png" alt="Tuklas turns a child's past exam into an animated reviewer with a Boss Battle" width="1080" height="1080" loading="lazy" class="w-full rounded-3xl shadow-2xl">
-                    </div>
-                </div>
-
-                <div class="mt-14 grid gap-6 sm:grid-cols-3">
-                    <div class="rounded-2xl bg-white p-6 shadow-sm">
-                        <div class="text-3xl" aria-hidden="true">📸</div>
-                        <h3 class="mt-3 text-lg font-black text-ink">1. Snap the exam or book</h3>
-                        <p class="mt-2 text-sm leading-6 text-gray-600">Phone photos or a PDF. Checked exams are best: Tuklas sees which items were wrong.</p>
-                    </div>
-                    <div class="rounded-2xl bg-white p-6 shadow-sm">
-                        <div class="text-3xl" aria-hidden="true">✨</div>
-                        <h3 class="mt-3 text-lg font-black text-ink">2. Tuklas builds the lesson</h3>
-                        <p class="mt-2 text-sm leading-6 text-gray-600">A few minutes later: topic reviews, mistake replays, flashcards and practice made for that exam.</p>
-                    </div>
-                    <div class="rounded-2xl bg-white p-6 shadow-sm">
-                        <div class="text-3xl" aria-hidden="true">⚔️</div>
-                        <h3 class="mt-3 text-lg font-black text-ink">3. Your child plays</h3>
-                        <p class="mt-2 text-sm leading-6 text-gray-600">Stars, a Boss Battle and a readiness score, on a phone, tablet or laptop.</p>
-                    </div>
                 </div>
             </div>
         </section>

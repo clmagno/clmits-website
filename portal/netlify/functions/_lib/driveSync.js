@@ -1,4 +1,5 @@
 const { toDateString } = require('./dates');
+const { weekForDate, withBreaks } = require('./schedule');
 const { getAccessToken, getConnectedAccount } = require('./googleCalendar');
 
 // Mirrors a dedicated Google Drive folder into a cohort's class materials.
@@ -94,11 +95,10 @@ function whenFor(f) {
     return { ymd: manila.toISOString().slice(0, 10), hm: [manila.getUTCHours(), manila.getUTCMinutes()] };
 }
 
-function weekFor(ymd, cohortStart) {
-    const [y1, m1, d1] = toDateString(cohortStart).split('-').map(Number);
-    const [y2, m2, d2] = ymd.split('-').map(Number);
-    const days = Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
-    return days < 0 ? null : Math.floor(days / 7) + 1;
+// Recording date -> week, following the real class schedule (breaks skipped).
+// schedCohort: { start_date, schedule_type, duration_weeks, breaks }.
+function weekFor(ymd, schedCohort) {
+    return weekForDate(schedCohort, ymd);
 }
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -135,6 +135,8 @@ async function syncCohort(sql, cohort, key) {
         const files = (await listTree(cohort.sync_folder_id, auth)).filter((f) => kindFor(f));
         const ids = new Set(files.map((f) => f.id));
         const existing = await sql`select id, drive_file_id from cohort_materials where cohort_id = ${cohort.id} and drive_file_id is not null`;
+        const [sched] = await sql`select id, start_date, schedule_type, duration_weeks from cohorts where id = ${cohort.id}`;
+        await withBreaks(sql, sched);
         const ignored = new Set((await sql`select drive_file_id from drive_sync_ignored where cohort_id = ${cohort.id}`).map((r) => r.drive_file_id));
         const have = new Set(existing.map((r) => r.drive_file_id));
 
@@ -145,7 +147,7 @@ async function syncCohort(sql, cohort, key) {
             const when = whenFor(f);
             await sql`
                 insert into cohort_materials (cohort_id, week, kind, title, url, drive_file_id)
-                values (${cohort.id}, ${weekFor(when.ymd, cohort.start_date)}, ${kind}, ${titleFor(f, kind, when)}, ${urlFor(f)}, ${f.id})
+                values (${cohort.id}, ${weekFor(when.ymd, sched)}, ${kind}, ${titleFor(f, kind, when)}, ${urlFor(f)}, ${f.id})
                 on conflict do nothing
             `;
             added += 1;

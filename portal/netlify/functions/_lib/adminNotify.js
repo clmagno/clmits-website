@@ -12,6 +12,7 @@ const KINDS = {
     comment: { label: 'Student comments', email: false, push: true },
     submission: { label: 'Activity submissions', email: false, push: true },
     signup: { label: 'New student accounts', email: false, push: true },
+    schedule: { label: 'Class break emails sent to students', email: true, push: true },
     test: { label: 'Test notifications', email: false, push: true }
 };
 

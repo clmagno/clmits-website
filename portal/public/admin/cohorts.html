@@ -99,6 +99,7 @@
 
     <script src="../js/portal.js"></script>
     <script src="../js/admin-notify.js"></script>
+    <script src="../js/admin-breaks.js"></script>
     <script>
         function escapeHtml(s) {
             return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -374,6 +375,7 @@
                             <button type="button" data-action="toggle-edit-cohort" class="rounded-lg border border-line px-3 py-1.5 text-xs font-black hover:bg-gray-50">Edit</button>
                             <button type="button" data-action="toggle-register" class="rounded-lg border border-line px-3 py-1.5 text-xs font-black hover:bg-gray-50">+ Register</button>
                             <button type="button" data-action="toggle-roster" class="rounded-lg border border-line px-3 py-1.5 text-xs font-black hover:bg-gray-50">Roster</button>
+                            <button type="button" data-action="toggle-breaks" class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-black text-amber-900 hover:bg-amber-100">Schedule &amp; Breaks</button>
                             <button type="button" data-action="toggle-notify" class="rounded-lg border border-line px-3 py-1.5 text-xs font-black hover:bg-gray-50">Email Schedule Update</button>
                             <button type="button" data-action="toggle-materials" class="rounded-lg border border-line px-3 py-1.5 text-xs font-black hover:bg-gray-50">Materials</button>
                         </div>
@@ -388,6 +390,7 @@
                     <div data-role="registerSlot" class="mt-4 hidden">${registerFormHtml(c.id)}</div>
                     <div data-role="rosterSlot" class="mt-4 hidden"></div>
                     <div data-role="materialsSlot" class="mt-4 hidden"></div>
+                    <div data-role="breaksSlot" class="mt-4 hidden"></div>
                     <div data-role="notifySlot" class="mt-4 hidden">
                         <div class="rounded-lg border border-line bg-paper p-4">
                             <p class="text-xs font-black uppercase tracking-wide text-gray-500">Email the current schedule to everyone active on the roster (${c.active_early_bird + c.active_standard})</p>
@@ -545,6 +548,13 @@
                     const opening = materialsSlot.classList.contains('hidden');
                     materialsSlot.classList.toggle('hidden');
                     if (opening && !materialsSlot.dataset.loaded) initMaterialsPanel(materialsSlot, cohortId);
+                });
+
+                const breaksSlot = card.querySelector('[data-role="breaksSlot"]');
+                card.querySelector('[data-action="toggle-breaks"]').addEventListener('click', () => {
+                    const opening = breaksSlot.classList.contains('hidden');
+                    breaksSlot.classList.toggle('hidden');
+                    if (opening && !breaksSlot.dataset.loaded) window.initBreaksPanel(breaksSlot, cohortId);
                 });
 
                 const notifySlot = card.querySelector('[data-role="notifySlot"]');

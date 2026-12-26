@@ -1,6 +1,7 @@
 const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { isReleased, releaseAt } = require('./_lib/courseFiles');
+const { withBreaks } = require('./_lib/schedule');
 
 // View-only bootcamp content (course_week_files) for enrolled students, once unlocked.
 //   GET ?id=...            -> the slides/book HTML, only inside the portal viewer's frame
@@ -37,11 +38,12 @@ exports.handler = async (event) => {
     const staff = me && ['admin', 'instructor'].includes(me.role);
     if (!staff) {
         const cohorts = await sql`
-            select co.start_date, co.schedule_type, co.duration_weeks, co.completed_on, co.unlocked_through_week
+            select co.id, co.start_date, co.schedule_type, co.duration_weeks, co.completed_on, co.unlocked_through_week
             from cohort_enrollments ce join cohorts co on co.id = ce.cohort_id
             where ce.user_id = ${sessionUser.id} and ce.status = 'active' and co.course_id = ${file.course_id}
         `;
         if (!cohorts.length) return text(403, 'This content is for students of this bootcamp.');
+        await withBreaks(sql, cohorts);
         if (!cohorts.some((c) => isReleased(c, file.release_week))) {
             const when = releaseAt(cohorts[0], file.release_week);
             return text(403, `This unlocks after the class on ${when.toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', month: 'long', day: 'numeric' })}.`);

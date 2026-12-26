@@ -1,6 +1,7 @@
 const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { toDateString } = require('./_lib/dates');
+const { withBreaks, classDate, finalClassDate, nextClass, breakNotices } = require('./_lib/schedule');
 
 exports.handler = async (event) => {
     if (event.httpMethod !== 'GET') {
@@ -74,14 +75,25 @@ exports.handler = async (event) => {
         limit 1
     `;
 
-    // Reviewing the program is required from the final week's class onward
-    // (cohort start + 7*(weeks-1) days, Manila calendar). Until the student
-    // submits one, the dashboard blocks with a prompt (review-submit.js).
+    // Reviewing the program is required from the final class onward (Manila
+    // calendar; breaks push the final class out -- _lib/schedule.js). Until the
+    // student submits one, the dashboard blocks with a prompt (review-submit.js).
     let review = null;
+    let schedule = null;
     if (cohortRow) {
-        const startYMD = toDateString(cohortRow.start_date);
-        const [y, m, d] = startYMD.split('-').map(Number);
-        const dueDate = new Date(Date.UTC(y, m - 1, d + 7 * (cohortRow.duration_weeks - 1))).toISOString().slice(0, 10);
+        await withBreaks(sql, cohortRow);
+        const finalClass = finalClassDate(cohortRow);
+        const upcoming = cohortRow.completed_on ? null : nextClass(cohortRow);
+        schedule = {
+            finalClass,
+            nextClass: upcoming ? { date: upcoming.ymd, week: upcoming.week, startsAt: upcoming.startsAt } : null,
+            // No-class notices for the dashboard: running now or starting within 3 weeks.
+            notices: cohortRow.completed_on ? [] : breakNotices(cohortRow).map((n) => ({
+                reason: n.reason, message: n.message, skipped: n.skipped,
+                resumes: n.resumes ? { date: n.resumes.ymd, week: n.resumes.week } : null
+            }))
+        };
+        const dueDate = classDate(cohortRow, cohortRow.duration_weeks); // first class of the final week, as before
         const todayManila = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
         const [submitted] = await sql`
             select status from reviews where user_id = ${sessionUser.id} and cohort_id = ${cohortRow.id}
@@ -109,7 +121,8 @@ exports.handler = async (event) => {
         lessonPlan: cohortRow.lesson_plan,
         completedOn: cohortRow.completed_on ? toDateString(cohortRow.completed_on) : null,
         hasCertificate: Boolean(cohortRow.completed_on && cohortRow.certificate_no),
-        review
+        review,
+        schedule
     } : null;
 
     return {

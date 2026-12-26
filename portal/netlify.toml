@@ -17,3 +17,7 @@
 # Class materials auto-sync from each cohort's dedicated Drive folder (drive-sync-scheduled.js).
 [functions."drive-sync-scheduled"]
   schedule = "0 * * * *"
+
+# No-class announcements + "classes resume" reminders for cohort breaks (class-notices-scheduled.js), 9 AM Manila.
+[functions."class-notices-scheduled"]
+  schedule = "0 1 * * *"

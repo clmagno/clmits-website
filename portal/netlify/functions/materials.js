@@ -2,6 +2,7 @@ const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { classDate, withEmbed } = require('./_lib/materials');
 const { isReleased, releaseAt } = require('./_lib/courseFiles');
+const { withBreaks } = require('./_lib/schedule');
 
 // Self-scoped: a student's class materials for their own active cohort.
 // GET -> { weeks: [{ week, class_date, items }], general: [items] }
@@ -25,6 +26,7 @@ exports.handler = async (event) => {
     if (!cohort) {
         return { statusCode: 404, body: JSON.stringify({ error: 'You’re not enrolled in a live cohort.' }) };
     }
+    await withBreaks(sql, cohort);
 
     const rows = await sql`
         select id, week, kind, title, url, created_at
@@ -57,7 +59,7 @@ exports.handler = async (event) => {
     }
     const weeks = [...byWeek.entries()]
         .sort((a, b) => a[0] - b[0])
-        .map(([week, items]) => ({ week, class_date: classDate(cohort.start_date, week), items }));
+        .map(([week, items]) => ({ week, class_date: classDate(cohort, week), items }));
 
     return {
         statusCode: 200,

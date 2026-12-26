@@ -2,6 +2,7 @@ const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
 const { KINDS, classDate, withEmbed } = require('./_lib/materials');
+const { withBreaks } = require('./_lib/schedule');
 const { toDateString } = require('./_lib/dates');
 
 // Class materials editor ("Materials" on admin/cohorts.html). No student
@@ -38,8 +39,9 @@ exports.handler = async (event) => {
     const qs = event.queryStringParameters || {};
 
     if (event.httpMethod === 'GET') {
-        const [cohort] = await sql`select id, start_date, duration_weeks from cohorts where id = ${qs.cohortId || null}`;
+        const [cohort] = await sql`select id, start_date, schedule_type, duration_weeks from cohorts where id = ${qs.cohortId || null}`;
         if (!cohort) return json(404, { error: 'Cohort not found.' });
+        await withBreaks(sql, cohort);
         const materials = await sql`
             select id, week, kind, title, url, created_at, (drive_file_id is not null) as from_drive
             from cohort_materials where cohort_id = ${cohort.id}
@@ -47,7 +49,7 @@ exports.handler = async (event) => {
         `;
         return json(200, {
             cohort: { id: cohort.id, startDate: toDateString(cohort.start_date), durationWeeks: cohort.duration_weeks },
-            materials: materials.map((m) => ({ ...withEmbed(m), class_date: classDate(cohort.start_date, m.week) }))
+            materials: materials.map((m) => ({ ...withEmbed(m), class_date: classDate(cohort, m.week) }))
         });
     }
 

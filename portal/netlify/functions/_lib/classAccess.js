@@ -1,5 +1,6 @@
 const { toDateString } = require('./dates');
-const { getAccessToken, getConnectedAccount, buildRRule, scheduleBlock, toLocalDateTime, CALENDAR_API_BASE, TIME_ZONE } = require('./googleCalendar');
+const { getAccessToken, getConnectedAccount, scheduleBlock, toLocalDateTime, CALENDAR_API_BASE, TIME_ZONE } = require('./googleCalendar');
+const { recurrence, withBreaks } = require('./schedule');
 
 // Keeps Google in step with a cohort's roster, using the connected admin Google
 // account (admin-google-auth-*):
@@ -47,7 +48,7 @@ async function createEventFor(sql, token, cohort) {
         description: `Live class: ${title}.\nClass materials and recordings: ${process.env.PORTAL_URL || 'https://portal.clmits.com'}/dashboard.html${cohort.meet_link ? `\nJoin: ${cohort.meet_link}` : ''}`,
         start: { dateTime: toLocalDateTime(startYmd, start), timeZone: TIME_ZONE },
         end: { dateTime: toLocalDateTime(startYmd, end), timeZone: TIME_ZONE },
-        recurrence: [buildRRule({ scheduleType: cohort.schedule_type, durationWeeks: cohort.duration_weeks })],
+        recurrence: recurrence(cohort), // skips break days (cohort_breaks)
         guestsCanSeeOtherGuests: false,
         guestsCanInviteOthers: false
     };
@@ -61,7 +62,9 @@ async function createEventFor(sql, token, cohort) {
     const ev = await gfetch(token, url, { method: 'POST', body: JSON.stringify(payload) });
     const video = ev.conferenceData && (ev.conferenceData.entryPoints || []).find((e) => e.entryPointType === 'video');
     const meetLink = cohort.meet_link || ev.hangoutLink || (video && video.uri) || null;
-    await sql`update cohorts set google_calendar_event_id = ${ev.id}, meet_link = ${meetLink} where id = ${cohort.id}`;
+    const applied = (cohort.breaks || []).length ? payload.recurrence.join('\n') : null;
+    await sql`update cohorts set google_calendar_event_id = ${ev.id}, meet_link = ${meetLink}, calendar_schedule = ${applied} where id = ${cohort.id}`;
+    cohort.calendar_schedule = applied;
     return { eventId: ev.id, meetLink };
 }
 
@@ -85,6 +88,29 @@ async function syncCalendar(token, eventId, emails) {
         body: JSON.stringify({ attendees, guestsCanSeeOtherGuests: false, guestsCanInviteOthers: false })
     });
     return { added: added.length, removed: removed.length, guests: emails.length };
+}
+
+// The class series follows the schedule: skipped days (breaks) are removed and
+// the series runs to the shifted final class. Guests get Google's "updated
+// invitation", so their own calendar reminders stop firing on no-class days.
+// No-op when nothing changed. A cohort that never had a break keeps its
+// original COUNT rule (avoids sending everyone a pointless update).
+async function syncCalendarSchedule(sql, token, eventId, cohort) {
+    const want = recurrence(cohort).join('\n');
+    let applied = cohort.calendar_schedule;
+    if (applied === undefined) {
+        const [row] = await sql`select calendar_schedule from cohorts where id = ${cohort.id}`;
+        applied = row ? row.calendar_schedule : null;
+    }
+    // Compare with what the portal last sent (not Google's copy, which Google may
+    // reformat) so this never patches -- and re-notifies guests -- in a loop.
+    if (!(cohort.breaks || []).length && !applied) return { changed: false };
+    if (applied === want) return { changed: false };
+    const base = `${CALENDAR_API_BASE}/calendars/primary/events/${encodeURIComponent(eventId)}`;
+    await gfetch(token, `${base}?sendUpdates=all`, { method: 'PATCH', body: JSON.stringify({ recurrence: want.split('\n') }) });
+    await sql`update cohorts set calendar_schedule = ${want} where id = ${cohort.id}`;
+    cohort.calendar_schedule = want;
+    return { changed: true, recurrence: want.split('\n') };
 }
 
 async function grantDrive(token, folderId, email) {
@@ -152,11 +178,14 @@ async function syncClassAccess(sql, cohort, { createEvent = false } = {}) {
         const token = await getAccessToken();
         const emails = await rosterEmails(sql, cohort.id);
 
+        if (!cohort.breaks) await withBreaks(sql, cohort);
         let eventId = cohort.google_calendar_event_id;
         if (!eventId && createEvent) eventId = (await createEventFor(sql, token, cohort)).eventId;
         if (eventId) {
-            try { out.calendar = await syncCalendar(token, eventId, emails); }
-            catch (err) { out.ok = false; out.calendar = { error: err.message }; }
+            try {
+                out.calendar = await syncCalendar(token, eventId, emails);
+                out.calendar.schedule = await syncCalendarSchedule(sql, token, eventId, cohort);
+            } catch (err) { out.ok = false; out.calendar = { error: err.message }; }
         }
         if (cohort.sync_folder_id) {
             try { out.drive = await syncDrive(sql, token, cohort, emails); }
@@ -175,9 +204,10 @@ async function syncClassAccess(sql, cohort, { createEvent = false } = {}) {
 async function loadCohort(sql, cohortId) {
     const [c] = await sql`
         select co.id, co.name, co.start_date, co.schedule_type, co.duration_weeks, co.meet_link,
-               co.google_calendar_event_id, co.sync_folder_id, c.title as course_title
+               co.google_calendar_event_id, co.calendar_schedule, co.sync_folder_id, c.title as course_title
         from cohorts co join courses c on c.id = co.course_id where co.id = ${cohortId}
     `;
+    if (c) await withBreaks(sql, c);
     return c || null;
 }
 
@@ -220,4 +250,4 @@ async function syncClassAccessQuietly(sql, cohortId) {
     }
 }
 
-module.exports = { syncClassAccess, syncClassAccessQuietly, revokeFolderGrants, loadCohort, rosterEmails };
+module.exports = { syncCalendarSchedule, syncClassAccess, syncClassAccessQuietly, revokeFolderGrants, loadCohort, rosterEmails };

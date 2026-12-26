@@ -1,3 +1,4 @@
+const { classDate: scheduleClassDate } = require('./schedule');
 // Cohort class materials (migration 020).
 
 const { toDateString } = require('./dates');
@@ -37,10 +38,9 @@ function embedUrl(raw) {
 }
 
 // Class date of week N: cohort start + 7*(N-1) days ('YYYY-MM-DD').
-function classDate(cohortStartDate, week) {
-    if (!week) return null;
-    const [y, m, d] = toDateString(cohortStartDate).split('-').map(Number);
-    return new Date(Date.UTC(y, m - 1, d + 7 * (week - 1))).toISOString().slice(0, 10);
+// First class of week N, skipping breaks. cohort: { start_date, schedule_type, duration_weeks, breaks }.
+function classDate(cohort, week) {
+    return scheduleClassDate(cohort, week);
 }
 
 function withEmbed(row) {

@@ -2,6 +2,7 @@ const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
 const { dueDate, gradeSummary } = require('./_lib/activities');
+const { withBreaks } = require('./_lib/schedule');
 const { submissionReviewedEmail } = require('./_lib/emailTemplates');
 const { sendMail } = require('./_lib/email');
 const { toDateString } = require('./_lib/dates');
@@ -27,13 +28,14 @@ exports.handler = async (event) => {
             return { statusCode: 400, body: JSON.stringify({ error: 'Missing cohortId.' }) };
         }
         const [cohort] = await sql`
-            select co.id, co.name, co.start_date, co.course_id, c.title as course_title
+            select co.id, co.name, co.start_date, co.schedule_type, co.duration_weeks, co.course_id, c.title as course_title
             from cohorts co join courses c on c.id = co.course_id
             where co.id = ${cohortId}
         `;
         if (!cohort) {
             return { statusCode: 404, body: JSON.stringify({ error: 'Cohort not found.' }) };
         }
+        await withBreaks(sql, cohort);
 
         const activities = await sql`
             select id, position, title, description, week, max_points, skills
@@ -61,7 +63,7 @@ exports.handler = async (event) => {
             headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, private' },
             body: JSON.stringify({
                 cohort: { id: cohort.id, name: cohort.name, courseTitle: cohort.course_title, startDate: toDateString(cohort.start_date) },
-                activities: activities.map((a) => ({ ...a, due_date: dueDate(cohort.start_date, a.week) })),
+                activities: activities.map((a) => ({ ...a, due_date: dueDate(cohort, a.week) })),
                 students,
                 submissions
             })

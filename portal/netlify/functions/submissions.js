@@ -1,6 +1,7 @@
 const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { dueDate, normalizeUrl, gradeSummary } = require('./_lib/activities');
+const { withBreaks } = require('./_lib/schedule');
 const { notifyAdmins } = require('./_lib/adminNotify');
 
 // Self-scoped, like comments.js: a student only ever sees and submits work
@@ -9,12 +10,13 @@ const { notifyAdmins } = require('./_lib/adminNotify');
 //   POST { activityId, url, notes } -> submit or resubmit one activity
 async function activeCohort(sql, userId) {
     const [row] = await sql`
-        select co.id, co.course_id, co.start_date
+        select co.id, co.course_id, co.start_date, co.schedule_type, co.duration_weeks
         from cohort_enrollments ce join cohorts co on co.id = ce.cohort_id
         where ce.user_id = ${userId} and ce.status = 'active'
         order by co.start_date desc
         limit 1
     `;
+    if (row) await withBreaks(sql, row);
     return row || null;
 }
 
@@ -45,7 +47,7 @@ exports.handler = async (event) => {
             statusCode: 200,
             headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, private' },
             body: JSON.stringify({
-                activities: activities.map((a) => ({ ...a, due_date: dueDate(cohort.start_date, a.week) })),
+                activities: activities.map((a) => ({ ...a, due_date: dueDate(cohort, a.week) })),
                 submissions,
                 summary: gradeSummary(activities, submissions)
             })

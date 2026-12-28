@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!-- Homepage link-preview image (og:image). Not a page on the site.
+     Re-render with headless Chrome at 1200x630 into img/share/home-og.png:
+       chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630
+              --screenshot=img/share/home-og.png file:///.../share-cards/home.html -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1200px; height: 630px; overflow: hidden; }
+    body {
+        font-family: "Segoe UI", Arial, sans-serif; color: #fff; position: relative;
+        background:
+            radial-gradient(circle at 88% 8%, rgba(15,142,194,.38), transparent 52%),
+            radial-gradient(circle at 5% 100%, rgba(167,139,250,.20), transparent 45%),
+            #050505;
+    }
+    .grid {
+        position: absolute; inset: 0; opacity: .7;
+        background-image:
+            linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+        background-size: 48px 48px;
+    }
+    .wrap { position: absolute; inset: 0; padding: 64px 72px; display: flex; flex-direction: column; }
+    .brand { display: flex; align-items: center; gap: 16px; font-size: 26px; font-weight: 900; }
+    .brand img { height: 56px; }
+    h1 { font-size: 66px; font-weight: 900; line-height: 1.02; letter-spacing: -.02em; margin-top: 44px; max-width: 980px; }
+    h1 span { color: #38bdf8; }
+    .tag { font-size: 26px; color: rgba(255,255,255,.72); margin-top: 22px; max-width: 960px; line-height: 1.35; }
+    .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: auto; }
+    .chips span { font-size: 21px; font-weight: 800; padding: 10px 18px; border-radius: 10px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); }
+    .url { position: absolute; right: 72px; top: 74px; font-size: 22px; font-weight: 800; color: rgba(255,255,255,.6); }
+</style>
+</head>
+<body>
+    <div class="grid"></div>
+    <div class="wrap">
+        <div class="brand"><img src="../img/clmits-white.png" alt="">CL Magno I.T. Solutions</div>
+        <h1>Build powerful apps.<br><span>Accelerate your I.T. career.</span></h1>
+        <p class="tag">Live online bootcamps and self-paced courses in data engineering, SQL, Python and Google Cloud, plus custom web and mobile app development.</p>
+        <div class="chips"><span>Data Engineering</span><span>SQL</span><span>Python Automation</span><span>Google Cloud</span><span>Web &amp; Mobile Apps</span></div>
+    </div>
+    <div class="url">clmits.com</div>
+</body>
+</html>

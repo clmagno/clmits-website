@@ -59,6 +59,8 @@ for (const [slug, card] of Object.entries(cards)) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${esc(title)} | CL Magno I.T. Solutions</title>
+    <!-- Share redirect, not a search landing page: the content lives on the homepage. -->
+    <meta name="robots" content="noindex, follow">
     <meta name="description" content="${esc(card.ogDescription)}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="CL Magno I.T. Solutions">

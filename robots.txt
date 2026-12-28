@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+# Image templates for the share cards, and internal notes: not pages.
+Disallow: /share-cards/
+Disallow: /docs/
 
 Sitemap: https://clmits.com/sitemap.xml

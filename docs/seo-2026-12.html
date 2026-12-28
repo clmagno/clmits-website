@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>clmits.com SEO pass, December 2026</title>
+<style>
+    :root { --ink:#050505; --muted:#555; --line:#e2e2e2; --signal:#0f8ec2; --ok:#047857; --warn:#b45309; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:#f7f7f7; line-height:1.6; }
+    main { max-width: 920px; margin: 0 auto; padding: 48px 24px 80px; }
+    h1 { font-size: 34px; letter-spacing:-.02em; margin:0 0 4px; }
+    h2 { font-size: 22px; margin: 44px 0 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+    h3 { font-size: 16px; margin: 24px 0 6px; }
+    p.lead { color: var(--muted); margin-top: 0; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin:14px 0; }
+    table { width:100%; border-collapse: collapse; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; font-size:14px; }
+    th, td { text-align:left; vertical-align:top; padding:10px 12px; border-bottom:1px solid var(--line); }
+    th { background:#fafafa; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+    code { background:#f0f0f0; padding:1px 5px; border-radius:4px; font-size:13px; }
+    .tag { display:inline-block; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; padding:2px 8px; border-radius:999px; }
+    .you { background:#fef3c7; color:var(--warn); }
+    .done { background:#d1fae5; color:var(--ok); }
+    .next { background:#e0f2fe; color:var(--signal); }
+    ol li, ul li { margin: 4px 0; }
+    .muted { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+    <h1>clmits.com SEO pass</h1>
+    <p class="lead">December 28, 2026. This document covers what changed, why it helps, what you need to do to get the benefit, and what's still worth doing.</p>
+
+    <div class="card">
+        <strong>In one paragraph:</strong> Google could already crawl clmits.com, but it got little help understanding it. The homepage title said "Apps &amp; Training" and nothing about what people search for. There was no structured data. The share image was a square logo, the sitemap was out of date, and four thin redirect pages competed with the homepage. Each page now tells Google what it is: an I.T. training provider and app developer in Taguig that runs data engineering, SQL, Python and Google Cloud courses. Each page also tells Facebook, Messenger and LinkedIn how to preview it. None of this guarantees a ranking jump. It removes the technical reasons not to rank. Getting more traffic now depends on the steps in sections 3 and 4.
+    </div>
+
+    <h2>1. What was changed <span class="tag done">done</span></h2>
+
+    <h3>Homepage (<code>index.html</code>)</h3>
+    <table>
+        <tr><th style="width:28%">Change</th><th>Before → after, and why</th></tr>
+        <tr><td>Page title</td><td>"CL Magno I.T. Solutions | Apps &amp; Training" → "<strong>Data Engineering &amp; Cloud Bootcamps, App Development | CL Magno I.T. Solutions</strong>". The title is the strongest on-page signal and the blue link people click in Google. It now contains the terms people actually search for.</td></tr>
+        <tr><td>Meta description</td><td>Rewritten to 160 characters with the course topics and "Taguig, Philippines". This is the grey text under the link in results; a specific one gets more clicks.</td></tr>
+        <tr><td>Intro paragraph under the headline</td><td>"…industry-leading training programs that bridge the gap…" → "We build cross-platform web and mobile apps, and we run live, project-based bootcamps in data engineering, SQL, Python automation and Google Cloud. Based in Taguig, Philippines, online for learners anywhere." The big headline is unchanged. The first visible paragraph now names the topics and the location, which Google weighs heavily.</td></tr>
+        <tr><td>Structured data (JSON-LD)</td><td>New. It tells Google, in machine-readable form:
+            <ul>
+                <li><strong>Organization</strong>: name, logo, Taguig/Metro Manila/PH, admin@clmits.com, Facebook and YouTube.</li>
+                <li><strong>Person</strong>: CL Magno as founder and instructor.</li>
+                <li><strong>WebSite</strong>.</li>
+                <li><strong>Course</strong> entries for the four live bootcamps (price in PHP, online, Saturdays 1–4 PM Manila time) and the self-paced Data Engineering Masterclass (₱499/month).</li>
+            </ul>
+            Course entries can appear as course rich results, and the Organization entry feeds Google's knowledge panel. Deliberately left out:
+            <ul>
+                <li>Star ratings. Google doesn't show self-published review stars and can penalize them.</li>
+                <li>Your phone number and full name, because the site itself doesn't show them.</li>
+                <li>Start dates, because the current ones have passed (see section 4).</li>
+            </ul></td></tr>
+        <tr><td>Social share preview</td><td>New 1200×630 image <code>img/share/home-og.png</code> (source: <code>share-cards/home.html</code>), replacing the 512×512 logo that Facebook cropped. Added <code>og:site_name</code>, <code>og:locale en_PH</code>, image size and alt text, and Twitter/X card tags.</td></tr>
+        <tr><td>Head order</td><td><code>&lt;meta charset&gt;</code> and viewport moved above the Google Analytics tag, as browsers expect. Added <code>robots: max-image-preview:large</code>, which lets Google show large image previews (Discover, image results).</td></tr>
+        <tr><td>Images</td><td>Added <code>width</code>/<code>height</code> to the logo, instructor photo and 15 gallery photos. This stops the layout jumping while images load (CLS is a Core Web Vitals ranking factor). The instructor photo now lazy-loads, and alt texts for the logo and instructor are more descriptive.</td></tr>
+    </table>
+
+    <h3>Other pages</h3>
+    <table>
+        <tr><th style="width:28%">Page</th><th>Change</th></tr>
+        <tr><td>Book previews<br><code>books/Phase_1–3_Book.html</code></td><td>These had only a title. Added keyword titles (e.g. "Data Engineering Book, Phase 1: Python, Git &amp; SQL (Free Preview)"), a meta description, a canonical URL, Open Graph and Twitter tags, and <strong>Book</strong> structured data (author CL Magno, publisher CLMITS, part of the BrightCart series).</td></tr>
+        <tr><td><code>tuklas.html</code></td><td>Added <strong>WebApplication</strong> structured data (educational app for Grade 1–6, first reviewer free, ₱299 for 30 days) and <code>og:site_name</code>.</td></tr>
+        <tr><td><code>jobs.html</code>, <code>downloads.html</code></td><td>Added missing <code>og:site_name</code>, image sizes and Twitter cards. Downloads also got <code>og:url</code> and a share image, and its title now reads "Free SQL &amp; Data Engineering Practice Files".</td></tr>
+        <tr><td>Bootcamp share pages<br><code>bootcamps/*.html</code></td><td>Now <code>noindex, follow</code>. They are 2 KB pages that send people to the homepage, they still say "starts December 5", and they competed with the homepage for the same searches. Facebook sharing works exactly as before. The generator <code>share-cards/render.js</code> adds the tag too, so it survives re-rendering.</td></tr>
+        <tr><td><code>sitemap.xml</code></td><td>Lists the 7 pages that should be in Google (home, Tuklas, jobs, downloads, the 3 books) with today's date. Tuklas was missing. Privacy and terms were removed because those pages are noindex, and listing them sends Google mixed signals.</td></tr>
+        <tr><td><code>robots.txt</code></td><td>Blocks <code>/share-cards/</code> (image templates, not pages) and <code>/docs/</code> (this file).</td></tr>
+        <tr><td><code>404.html</code> (new)</td><td>A branded "Page not found" page with links to home, bootcamps, self-paced, Tuklas, jobs and contact. GitHub Pages shows it for any broken link instead of its generic error, so visitors from an old link aren't lost.</td></tr>
+    </table>
+    <p class="muted">Not changed: the portal (portal.clmits.com), the page design, the headline, prices, schedules and the reservation flow.</p>
+
+    <h2>2. How it was checked</h2>
+    <ul>
+        <li>Every JSON-LD block parses as valid JSON, and every inline script on the edited pages still parses.</li>
+        <li>Titles are 40–77 characters. Descriptions are about 145–160 characters (Tuklas's is 174 and was left as written).</li>
+        <li>The homepage was screenshotted in headless Chrome after the change; the layout is intact.</li>
+        <li>The new share image was rendered and checked at 1200×630.</li>
+    </ul>
+
+    <h2>3. What you need to do <span class="tag you">you</span></h2>
+    <p>These need your Google or Facebook login, so I couldn't do them. Steps 1 and 2 matter most: without them, Google discovers the changes slowly.</p>
+    <ol>
+        <li><strong>Google Search Console.</strong> Go to <a href="https://search.google.com/search-console">search.google.com/search-console</a> and add the property <code>clmits.com</code> (the "Domain" type, verified with a DNS TXT record at your domain registrar). Then open <em>Sitemaps</em> and submit <code>https://clmits.com/sitemap.xml</code>. Search Console is also where you'll see which searches bring people in. If you'd rather verify with a meta tag, send me the tag and I'll add it.</li>
+        <li><strong>Request indexing</strong> of <code>https://clmits.com/</code> in Search Console (<em>URL Inspection</em> → <em>Request indexing</em>) so Google picks up the new title and description sooner, usually within days instead of weeks.</li>
+        <li><strong>Rich Results Test.</strong> Paste <code>https://clmits.com/</code> into <a href="https://search.google.com/test/rich-results">search.google.com/test/rich-results</a>. It should detect Course and Organization items. Send me any warnings.</li>
+        <li><strong>Facebook link preview.</strong> Paste <code>https://clmits.com/</code> into the <a href="https://developers.facebook.com/tools/debug/">Sharing Debugger</a> and click <em>Scrape Again</em>. Facebook caches the old square-logo preview until you do.</li>
+        <li><strong>Google Business Profile</strong> (the listing with your 5.0★ reviews). Make sure the website field is <code>https://clmits.com/</code>, the categories include "Computer training school" and "Software company", and the description uses the same wording as the homepage. For local searches like "data engineering course Taguig", this profile matters more than anything on the site.</li>
+    </ol>
+
+    <h2>4. Recommended next steps <span class="tag next">next</span></h2>
+    <p>Ordered by expected effect on traffic.</p>
+    <ol>
+        <li><strong>Update the past dates (your call).</strong> Several places still show dates that have passed. These show up in Google and Facebook previews and make the site look inactive:
+            <ul>
+                <li>The GCP card on the homepage says "Starts Dec 5".</li>
+                <li>The SQL Foundations card says "Starts Nov 7", with the early-bird price ₱6,500.</li>
+                <li>The reserve-form prefill text mentions Dec 5.</li>
+                <li><code>share-cards/bootcamps.json</code> says "Starts December 5, 2026" for Cloud + DE and GCP.</li>
+            </ul>
+            Tell me the next batch dates, or "Next batch now forming", and I'll update everything and re-render the share cards. I didn't guess dates.</li>
+        <li><strong>One real page per bootcamp.</strong> Right now all four bootcamps live on the homepage, so a single page tries to rank for "SQL bootcamp", "data engineering bootcamp Philippines", "GCP certification training" and "Python automation course" at once. Dedicated pages (e.g. <code>/bootcamps/sql-foundations.html</code> with the full curriculum, schedule, price, FAQ and reserve button) are the biggest remaining lever. The trade-off: each bootcamp's details would live in two places unless the homepage cards link to the pages instead of repeating them.</li>
+        <li><strong>Turn the YouTube tutorials into pages.</strong> Each Database Tutorial Series episode could get a short page with the embedded video, the key SQL and the practice file download. Tutorial searches ("SQL GROUP BY example", "subquery tutorial") bring people who later look for a bootcamp.</li>
+        <li><strong>Replace the Tailwind CDN script with a built CSS file.</strong> Every page loads Tailwind's ~300 KB in-browser compiler before it can style anything. Tailwind says not to use it in production. A built stylesheet is typically 20–40 KB and makes pages appear faster, especially on mobile data (page speed is a ranking factor). This touches every page's styling, so it should be checked visually page by page.</li>
+        <li><strong>Ask graduates for Google reviews.</strong> There are 3 Google reviews now. Review count and recency drive the local map results. A link in the certificate or graduation email is the easiest ask.</li>
+        <li><strong>Backlinks.</strong> Ask partner companies and LGUs you've trained to link to clmits.com, and list the business in Philippine tech and training directories.</li>
+    </ol>
+
+    <h2>5. Keeping it accurate</h2>
+    <ul>
+        <li><strong>When a price or schedule changes:</strong> update the bootcamp card, <code>share-cards/bootcamps.json</code> (then run <code>node share-cards/render.js</code>), and the matching Course entry in the JSON-LD block near the top of <code>index.html</code>. Google can drop rich results when structured data and the visible page disagree.</li>
+        <li><strong>When you add a public page:</strong> add it to <code>sitemap.xml</code> and give it a title, description, canonical and <code>og:</code> tags. Copy the head of <code>downloads.html</code> as a starting point.</li>
+        <li><strong>Homepage share image:</strong> edit <code>share-cards/home.html</code> and re-render it with the command in its top comment.</li>
+    </ul>
+</main>
+</body>
+</html>

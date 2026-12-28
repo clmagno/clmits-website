@@ -65,7 +65,9 @@ exports.handler = async (event) => {
                    co.completed_on, co.certificate_title, co.certificate_prefix,
                    c.title as course_title, c.slug as course_slug,
                    (select count(*)::int from cohort_enrollments ce where ce.cohort_id = co.id and ce.status = 'active' and ce.tier = 'early_bird') as active_early_bird,
-                   (select count(*)::int from cohort_enrollments ce where ce.cohort_id = co.id and ce.status = 'active' and ce.tier = 'standard') as active_standard
+                   (select count(*)::int from cohort_enrollments ce where ce.cohort_id = co.id and ce.status = 'active' and ce.tier = 'standard') as active_standard,
+                   (select coalesce(json_agg(coalesce(u.full_name, u.email) order by u.full_name), '[]'::json)
+                      from cohort_facilitators cf join users u on u.id = cf.user_id where cf.cohort_id = co.id) as facilitators
             from cohorts co join courses c on c.id = co.course_id
             order by co.start_date desc
         `;

@@ -1,21 +1,22 @@
 const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
+const { cohortAllowed } = require('./_lib/facilitators');
 const { dueDate, gradeSummary } = require('./_lib/activities');
 const { withBreaks } = require('./_lib/schedule');
 const { submissionReviewedEmail } = require('./_lib/emailTemplates');
 const { sendMail } = require('./_lib/email');
 const { toDateString } = require('./_lib/dates');
 
-// Admin-only (a cohort's grade sheet shows every student's name, email and
-// work -- same gating as the cohort roster). admin/grades.html.
+// Admins, and facilitators of THIS cohort only (a grade sheet shows every
+// student's name, email and work). admin/grades.html and facilitator.html.
 //   GET ?cohortId=...  -> { cohort, activities, students (with summary), submissions }
 //   POST { submissionId, action: 'grade', score, feedback }
 //   POST { submissionId, action: 'return', feedback }  -- send back for revision
 // Either POST emails the student (best-effort; the grade saves regardless).
 exports.handler = async (event) => {
     const sessionUser = getSessionUser(event);
-    const auth = await requireRole(sessionUser, ['admin']);
+    const auth = await requireRole(sessionUser, ['admin', 'instructor']);
     if (!auth.ok) {
         return { statusCode: auth.statusCode, body: JSON.stringify({ error: auth.error }) };
     }
@@ -27,6 +28,8 @@ exports.handler = async (event) => {
         if (!cohortId) {
             return { statusCode: 400, body: JSON.stringify({ error: 'Missing cohortId.' }) };
         }
+        const allowed = await cohortAllowed(sql, auth, sessionUser, cohortId);
+        if (!allowed.ok) return { statusCode: allowed.statusCode, body: JSON.stringify({ error: allowed.error }) };
         const [cohort] = await sql`
             select co.id, co.name, co.start_date, co.schedule_type, co.duration_weeks, co.course_id, c.title as course_title
             from cohorts co join courses c on c.id = co.course_id
@@ -83,7 +86,7 @@ exports.handler = async (event) => {
         const feedback = body.feedback ? String(body.feedback).trim().slice(0, 5000) : null;
 
         const [sub] = await sql`
-            select s.id, a.title as activity_title, a.max_points, u.full_name, u.email
+            select s.id, s.cohort_id, a.title as activity_title, a.max_points, u.full_name, u.email
             from submissions s
             join activities a on a.id = s.activity_id
             join users u on u.id = s.user_id
@@ -92,6 +95,8 @@ exports.handler = async (event) => {
         if (!sub) {
             return { statusCode: 404, body: JSON.stringify({ error: 'Submission not found.' }) };
         }
+        const allowedPost = await cohortAllowed(sql, auth, sessionUser, sub.cohort_id);
+        if (!allowedPost.ok) return { statusCode: allowedPost.statusCode, body: JSON.stringify({ error: allowedPost.error }) };
 
         let updated;
         if (action === 'grade') {

@@ -6,11 +6,13 @@ const { buildSchedule, dueDate, finalClassDate, firstClassAfter, withBreaks, tod
 const { holidayOn } = require('./_lib/phHolidays');
 const { syncClassAccessQuietly } = require('./_lib/classAccess');
 const { sendBreakNotice } = require('./_lib/classNotices');
+const { cohortAllowed } = require('./_lib/facilitators');
 
 const json = (statusCode, data) => ({ statusCode, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 
-// Admin -> Cohorts -> "Schedule & breaks" (migration 032).
+// Admin -> Cohorts -> "Schedule & breaks" (migration 032), and the same panel
+// on facilitator.html for facilitators of that cohort (migration 033).
 //   GET  ?cohortId                          -> class-by-class schedule, breaks, holiday warnings, due dates
 //   POST { action: 'preview', cohortId, startsOn, endsOn }       -> what moves if this break is added
 //   POST { action: 'add', cohortId, startsOn, endsOn, reason, message, notify: 'now'|'auto'|'off' }
@@ -70,7 +72,7 @@ function overview(cohort, activities, breakRows, now = new Date()) {
 
 exports.handler = async (event) => {
     const sessionUser = getSessionUser(event);
-    const auth = await requireRole(sessionUser, ['admin']);
+    const auth = await requireRole(sessionUser, ['admin', 'instructor']);
     if (!auth.ok) return json(auth.statusCode, { error: auth.error });
     const sql = getDb();
 
@@ -84,6 +86,8 @@ exports.handler = async (event) => {
     if (event.httpMethod === 'GET') {
         const cohort = await loadCohort(sql, (event.queryStringParameters || {}).cohortId);
         if (!cohort) return json(404, { error: 'Cohort not found.' });
+        const allowed = await cohortAllowed(sql, auth, sessionUser, cohort.id);
+        if (!allowed.ok) return json(allowed.statusCode, { error: allowed.error });
         return respond(cohort);
     }
     if (event.httpMethod !== 'POST') return json(405, { error: 'Method Not Allowed' });
@@ -96,6 +100,8 @@ exports.handler = async (event) => {
     if (['update', 'remove', 'email'].includes(action)) {
         const [brk] = await sql`select * from cohort_breaks where id = ${String(body.id || '')}`;
         if (!brk) return json(404, { error: 'Break not found.' });
+        const allowed = await cohortAllowed(sql, auth, sessionUser, brk.cohort_id);
+        if (!allowed.ok) return json(allowed.statusCode, { error: allowed.error });
         const cohort = await loadCohort(sql, brk.cohort_id);
 
         if (action === 'remove') {
@@ -124,6 +130,8 @@ exports.handler = async (event) => {
     // preview / add a new break.
     const cohort = await loadCohort(sql, body.cohortId);
     if (!cohort) return json(404, { error: 'Cohort not found.' });
+    const allowed = await cohortAllowed(sql, auth, sessionUser, cohort.id);
+    if (!allowed.ok) return json(allowed.statusCode, { error: allowed.error });
     const startsOn = String(body.startsOn || '');
     const endsOn = String(body.endsOn || body.startsOn || '');
     if (!YMD.test(startsOn) || !YMD.test(endsOn)) return json(400, { error: 'Pick the first and last day with no class.' });

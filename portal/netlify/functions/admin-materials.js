@@ -4,9 +4,10 @@ const { requireRole } = require('./_lib/roles');
 const { KINDS, classDate, withEmbed } = require('./_lib/materials');
 const { withBreaks } = require('./_lib/schedule');
 const { toDateString } = require('./_lib/dates');
+const { cohortAllowed } = require('./_lib/facilitators');
 
 // Class materials editor ("Materials" on admin/cohorts.html). No student
-// data here, so instructors may post too.
+// data here, so facilitators may post too -- but only to their own cohorts.
 //   GET    ?cohortId=...                        -> { cohort, materials }
 //   POST   { cohortId, week, kind, title, url }
 //   PUT    { id, week, kind, title, url }
@@ -41,6 +42,8 @@ exports.handler = async (event) => {
     if (event.httpMethod === 'GET') {
         const [cohort] = await sql`select id, start_date, schedule_type, duration_weeks from cohorts where id = ${qs.cohortId || null}`;
         if (!cohort) return json(404, { error: 'Cohort not found.' });
+        const allowed = await cohortAllowed(sql, auth, sessionUser, cohort.id);
+        if (!allowed.ok) return json(allowed.statusCode, { error: allowed.error });
         await withBreaks(sql, cohort);
         const materials = await sql`
             select id, week, kind, title, url, created_at, (drive_file_id is not null) as from_drive
@@ -55,6 +58,10 @@ exports.handler = async (event) => {
 
     if (event.httpMethod === 'DELETE') {
         if (!qs.id) return json(400, { error: 'Missing id.' });
+        const [owner] = await sql`select cohort_id from cohort_materials where id = ${qs.id}`;
+        if (!owner) return json(200, { ok: true });
+        const allowed = await cohortAllowed(sql, auth, sessionUser, owner.cohort_id);
+        if (!allowed.ok) return json(allowed.statusCode, { error: allowed.error });
         // A synced Drive file deleted here stays hidden: the next sync won't re-add it.
         const [gone] = await sql`delete from cohort_materials where id = ${qs.id} returning cohort_id, drive_file_id`;
         if (gone && gone.drive_file_id) {
@@ -75,6 +82,8 @@ exports.handler = async (event) => {
     if (event.httpMethod === 'POST') {
         const [cohort] = await sql`select id from cohorts where id = ${String(body.cohortId || '')}`;
         if (!cohort) return json(404, { error: 'Cohort not found.' });
+        const allowed = await cohortAllowed(sql, auth, sessionUser, cohort.id);
+        if (!allowed.ok) return json(allowed.statusCode, { error: allowed.error });
         const [row] = await sql`
             insert into cohort_materials (cohort_id, week, kind, title, url)
             values (${cohort.id}, ${fields.week}, ${fields.kind}, ${fields.title}, ${fields.url})
@@ -84,6 +93,10 @@ exports.handler = async (event) => {
     }
 
     if (event.httpMethod === 'PUT') {
+        const [owner] = await sql`select cohort_id from cohort_materials where id = ${String(body.id || '')}`;
+        if (!owner) return json(404, { error: 'Material not found.' });
+        const allowed = await cohortAllowed(sql, auth, sessionUser, owner.cohort_id);
+        if (!allowed.ok) return json(allowed.statusCode, { error: allowed.error });
         const [row] = await sql`
             update cohort_materials
             set week = ${fields.week}, kind = ${fields.kind}, title = ${fields.title}, url = ${fields.url}

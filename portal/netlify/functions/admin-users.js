@@ -21,10 +21,10 @@ exports.handler = async (event) => {
     const users = await sql`
         select id, email, full_name, created_at, role, subscription_until, last_seen_at, deactivated_at, deactivated_reason
         from users
-        where ${includeInactive} or deactivated_at is null
+        where role = 'student' and (${includeInactive} or deactivated_at is null)
         order by created_at desc
     `;
-    const [{ inactive: inactiveCount }] = await sql`select count(*)::int as inactive from users where deactivated_at is not null`;
+    const [{ inactive: inactiveCount }] = await sql`select count(*)::int as inactive from users where role = 'student' and deactivated_at is not null`;
 
     const courseTotals = await sql`
         select c.id, c.slug, c.title, count(m.id)::int as total_modules

@@ -4,6 +4,7 @@ const { requireRole } = require('./_lib/roles');
 const { syncCohort, folderIdFrom } = require('./_lib/driveSync');
 const { getConnectedAccount } = require('./_lib/googleCalendar');
 const { syncClassAccessQuietly, revokeFolderGrants } = require('./_lib/classAccess');
+const { cohortAllowed } = require('./_lib/facilitators');
 
 const json = (statusCode, data) => ({ statusCode, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
 
@@ -12,7 +13,8 @@ const json = (statusCode, data) => ({ statusCode, headers: { 'Content-Type': 'ap
 //   POST { cohortId, folderUrl }               -> save the folder (empty = stop syncing), then sync
 //   POST { cohortId, action: 'sync' }          -> sync now
 exports.handler = async (event) => {
-    const auth = await requireRole(getSessionUser(event), ['admin', 'instructor']);
+    const sessionUser = getSessionUser(event);
+    const auth = await requireRole(sessionUser, ['admin', 'instructor']);
     if (!auth.ok) return json(auth.statusCode, { error: auth.error });
     const sql = getDb();
 
@@ -30,6 +32,8 @@ exports.handler = async (event) => {
     if (event.httpMethod === 'GET') {
         const c = await load(String((event.queryStringParameters || {}).cohortId || ''));
         if (!c) return json(404, { error: 'Cohort not found.' });
+        const allowed = await cohortAllowed(sql, auth, sessionUser, c.id);
+        if (!allowed.ok) return json(allowed.statusCode, { error: allowed.error });
         return json(200, status(c));
     }
     if (event.httpMethod !== 'POST') return json(405, { error: 'Method Not Allowed' });
@@ -38,6 +42,8 @@ exports.handler = async (event) => {
     try { body = JSON.parse(event.body || '{}'); } catch (err) { return json(400, { error: 'Invalid request body' }); }
     let c = await load(String(body.cohortId || ''));
     if (!c) return json(404, { error: 'Cohort not found.' });
+    const allowed = await cohortAllowed(sql, auth, sessionUser, c.id);
+    if (!allowed.ok) return json(allowed.statusCode, { error: allowed.error });
 
     if (body.action !== 'sync') {
         const raw = String(body.folderUrl || '').trim();

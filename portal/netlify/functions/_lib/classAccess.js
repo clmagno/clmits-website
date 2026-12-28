@@ -32,6 +32,11 @@ async function rosterEmails(sql, cohortId) {
         select distinct lower(coalesce(nullif(trim(u.google_email), ''), u.email)) as email
         from cohort_enrollments ce join users u on u.id = ce.user_id
         where ce.cohort_id = ${cohortId} and ce.status = 'active'
+        union
+        -- Facilitators teach the class: same invite and folder access (migration 033).
+        select lower(coalesce(nullif(trim(u.google_email), ''), u.email))
+        from cohort_facilitators cf join users u on u.id = cf.user_id
+        where cf.cohort_id = ${cohortId} and u.deactivated_at is null
     `;
     return rows.map((r) => r.email).filter(Boolean).sort();
 }

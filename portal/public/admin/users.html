@@ -120,7 +120,7 @@
         }
         function roleBadge(role) {
             if (role === 'admin') return '<span class="rounded-md bg-ink px-2 py-0.5 text-[11px] font-black text-white">Admin</span>';
-            if (role === 'instructor') return '<span class="rounded-md bg-signal/10 px-2 py-0.5 text-[11px] font-black text-signal">Instructor</span>';
+            if (role === 'instructor') return '<span class="rounded-md bg-signal/10 px-2 py-0.5 text-[11px] font-black text-signal">Facilitator</span>';
             return '<span class="rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-black text-gray-600">Student</span>';
         }
 
@@ -134,7 +134,7 @@
                     <input name="email" type="email" placeholder="Email" required class="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink">
                     <select name="role" class="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink">
                         <option value="student">Student</option>
-                        <option value="instructor">Instructor</option>
+                        <option value="instructor">Facilitator</option>
                         <option value="admin">Admin</option>
                     </select>
                     <button type="submit" class="rounded-lg bg-ink px-4 py-2 text-sm font-black text-white hover:brightness-110">Create Account</button>
@@ -151,7 +151,7 @@
                             <input name="email" type="email" value="${escapeAttr(u.email)}" placeholder="Email" required class="rounded-lg border border-gray-300 px-2 py-1.5 text-xs outline-none focus:border-ink">
                             <select name="role" class="rounded-lg border border-gray-300 px-2 py-1.5 text-xs outline-none focus:border-ink">
                                 <option value="student" ${u.role === 'student' ? 'selected' : ''}>Student</option>
-                                <option value="instructor" ${u.role === 'instructor' ? 'selected' : ''}>Instructor</option>
+                                <option value="instructor" ${u.role === 'instructor' ? 'selected' : ''}>Facilitator</option>
                                 <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
                             </select>
                             <label class="flex items-center gap-1.5 text-xs font-bold text-gray-600">

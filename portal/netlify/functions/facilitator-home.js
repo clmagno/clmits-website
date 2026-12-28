@@ -2,6 +2,7 @@ const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
 const { toDateString } = require('./_lib/dates');
+const { loadCohortPending } = require('./_lib/activityReminders');
 const { withBreaks, nextClass, finalClassDate, breakNotices, weekForDate, dueDate, todayManila } = require('./_lib/schedule');
 
 const json = (statusCode, data) => ({ statusCode, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, private' }, body: JSON.stringify(data) });
@@ -64,6 +65,12 @@ exports.handler = async (event) => {
 
     const now = new Date();
     const today = todayManila(now);
+    // Students with past-due projects, per running cohort (the Reminders badge).
+    const overdueBy = {};
+    for (const r of rows.filter((x) => !x.completed_on)) {
+        const d = await loadCohortPending(sql, r.id, now);
+        overdueBy[r.id] = d ? d.students.filter((st) => st.pending.some((p) => p.overdue)).length : 0;
+    }
     const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
     const cohorts = rows.map((r) => {
         const running = !r.completed_on;
@@ -80,6 +87,7 @@ exports.handler = async (event) => {
             driveFolderUrl: r.drive_folder_url,
             students: (counts.find((c) => c.cohort_id === r.id) || { n: 0 }).n,
             toReview: queue.filter((q) => q.cohort_id === r.id).length,
+            pendingStudents: overdueBy[r.id] || 0,
             team: team.filter((t) => t.cohort_id === r.id && t.id !== sessionUser.id).map((t) => t.name),
             schedule: {
                 currentWeek: running ? weekForDate(r, today) : null,

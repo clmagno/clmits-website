@@ -3,6 +3,7 @@ const { toDateString } = require('./_lib/dates');
 const { withBreaks, firstClassAfter, buildSchedule, addDays, todayManila } = require('./_lib/schedule');
 const { sendBreakNotice } = require('./_lib/classNotices');
 const { notifyAdmins } = require('./_lib/adminNotify');
+const { runAutoReminders } = require('./_lib/activityReminders');
 
 // Daily, 9 AM Manila (netlify.toml). For every running cohort's breaks with
 // auto_notify on, so students are never left guessing:
@@ -11,6 +12,8 @@ const { notifyAdmins } = require('./_lib/adminNotify');
 //   2. resume reminder -- 2 days before the first class after the break
 // Each is sent once (announced_at / resume_reminded_at). Admins get a bell
 // notification of what went out.
+// Then project reminders (migration 035) for every running cohort with
+// auto_reminders on -- see _lib/activityReminders.js for the rules.
 const ANNOUNCE_DAYS_BEFORE = 3;
 const RESUME_DAYS_BEFORE = 2;
 
@@ -46,9 +49,35 @@ async function run(sql, now = new Date(), send = sendBreakNotice) {
     return log;
 }
 
+async function runReminders(sql, now = new Date(), opts = {}) {
+    const cohorts = await sql`select id, name from cohorts where completed_on is null and auto_reminders`;
+    const log = [];
+    for (const c of cohorts) {
+        try {
+            const out = await runAutoReminders(sql, c.id, { now, ...opts });
+            if (out.results.length) log.push({ cohort: c.name, sent: out.results.filter((r) => r.sent).length, of: out.results.length });
+        } catch (err) {
+            console.error('Project reminders failed', c.name, err.message);
+        }
+    }
+    return log;
+}
+
 exports.handler = async () => {
     const sql = getDb();
     const log = await run(sql);
+    const reminders = await runReminders(sql);
+    for (const r of reminders) {
+        console.log('Project reminders', JSON.stringify(r));
+        try {
+            await notifyAdmins(sql, {
+                kind: 'reminders',
+                title: `Project reminders sent: ${r.cohort}`,
+                body: `${r.sent} of ${r.of} students with pending projects emailed`,
+                link: '/admin/cohorts.html'
+            });
+        } catch (err) { console.error('notifyAdmins failed', err.message); }
+    }
     for (const l of log) {
         console.log('Class notice', JSON.stringify(l));
         try {
@@ -64,3 +93,4 @@ exports.handler = async () => {
 };
 
 exports.run = run;
+exports.runReminders = runReminders;

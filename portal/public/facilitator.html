@@ -77,6 +77,7 @@
 
     <script src="/js/portal.js"></script>
     <script src="/js/admin-breaks.js"></script>
+    <script src="/js/reminders.js"></script>
     <script>
         const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -162,10 +163,12 @@
                         ${c.driveFolderUrl ? `<a href="${esc(c.driveFolderUrl)}" target="_blank" rel="noopener" class="rounded-lg border border-line px-3 py-1.5 text-xs font-black hover:bg-gray-50">Drive Folder &rarr;</a>` : ''}
                         <button type="button" data-tab="grades" class="rounded-lg border border-line px-3 py-1.5 text-xs font-black hover:bg-gray-50">Students &amp; Grades</button>
                         <button type="button" data-tab="breaks" class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-black text-amber-900 hover:bg-amber-100">Schedule &amp; Breaks</button>
+                        <button type="button" data-tab="reminders" class="rounded-lg border border-line px-3 py-1.5 text-xs font-black hover:bg-gray-50">Reminders${c.pendingStudents ? ` <span class="ml-1 rounded bg-red-100 px-1.5 text-[10px] text-red-700">${c.pendingStudents}</span>` : ''}</button>
                         <button type="button" data-tab="unlock" class="rounded-lg border border-line px-3 py-1.5 text-xs font-black hover:bg-gray-50">Content Unlock</button>
                     </div>
                     <div data-slot="grades" class="mt-4 hidden"></div>
                     <div data-slot="breaks" class="mt-4 hidden"></div>
+                    <div data-slot="reminders" class="mt-4 hidden"></div>
                     <div data-slot="unlock" class="mt-4 hidden"></div>
                 </article>`;
         }
@@ -319,6 +322,7 @@
                     if (!opening) return;
                     if (btn.dataset.tab === 'grades') showGrades(slot, cohortId);
                     if (btn.dataset.tab === 'unlock') showUnlock(slot, cohortId);
+                    if (btn.dataset.tab === 'reminders') window.initRemindersPanel(slot, cohortId);
                     if (btn.dataset.tab === 'breaks' && !slot.dataset.loaded) window.initBreaksPanel(slot, cohortId);
                 }));
             });

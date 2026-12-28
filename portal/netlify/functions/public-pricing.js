@@ -46,6 +46,7 @@ exports.handler = async (event) => {
                 pool: t.pool,
                 deadline: t.deadline,
                 totalCentavos: t.totalCentavos,
+                regularTotalCentavos: t.regularTotalCentavos,
                 dueTodayCentavos: t.dueTodayCentavos,
                 installmentCount: t.installments.length,
                 promo: t.promo,

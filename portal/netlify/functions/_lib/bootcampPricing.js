@@ -33,6 +33,39 @@
 //
 // All dates are Asia/Manila (+08:00).
 
+// Year-end promo for the ongoing December 2026 Cloud + DE batch: ₱25,000
+// instead of ₱35,000, full or by installment, until the end of Jan 1, 2027.
+// Both Standard tiers revert to ₱35,000 on their own after that.
+const YEAR_END_PROMO_2026 = (() => {
+    const common = {
+        id: 'yearend-25k-2026',
+        badge: 'Until Jan 1 Only',
+        headline: 'Promo: ₱25,000 (regular ₱35,000) until January 1 only',
+        startsAt: '2026-12-29T00:00:00+08:00',
+        endsAt: '2027-01-01T23:59:59+08:00'
+    };
+    return {
+        full: {
+            ...common,
+            label: 'Standard Rate — Full Payment (Until Jan 1 Promo)',
+            note: 'Paid in full',
+            installments: [{ label: 'Full Payment (today)', amountCentavos: 2500000 }]
+        },
+        // Half down, the other half over 3 months in whole pesos (the last absorbs the remainder).
+        installment: {
+            ...common,
+            label: 'Standard Rate — Installment Plan (Until Jan 1 Promo)',
+            note: '+ 3 monthly installments of ₱4,166 (last one ₱4,168)',
+            installments: [
+                { label: 'Down Payment (today)', amountCentavos: 1250000 },
+                { label: 'Monthly Installment 1', amountCentavos: 416600 },
+                { label: 'Monthly Installment 2', amountCentavos: 416600 },
+                { label: 'Monthly Installment 3', amountCentavos: 416800 }
+            ]
+        }
+    };
+})();
+
 const OFFERINGS = {
     'cloud-de-bundle': {
         title: 'Cloud + Data Engineering Track',
@@ -85,7 +118,8 @@ const OFFERINGS = {
                 note: 'Paid in full',
                 installments: [
                     { label: 'Full Payment (today)', amountCentavos: 3500000 }
-                ]
+                ],
+                promos: [YEAR_END_PROMO_2026.full]
             },
             // Same ₱35,000 total as paying in full: half down, the other
             // half over 3 months in whole pesos (the last absorbs the
@@ -101,7 +135,8 @@ const OFFERINGS = {
                     { label: 'Monthly Installment 1', amountCentavos: 583300 },
                     { label: 'Monthly Installment 2', amountCentavos: 583300 },
                     { label: 'Monthly Installment 3', amountCentavos: 583400 }
-                ]
+                ],
+                promos: [YEAR_END_PROMO_2026.installment]
             }
         }
     },
@@ -286,6 +321,8 @@ function resolveOffering(offeringSlug, slots, override = null, now = new Date())
             deadline: tier.deadline,
             installments: tier.installments,
             totalCentavos: tier.installments.reduce((sum, i) => sum + i.amountCentavos, 0),
+            // Total without any promo, for "was ₱X" / "you save" displays.
+            regularTotalCentavos: tierTotal(base),
             dueTodayCentavos: tier.installments[0].amountCentavos,
             promo: promo ? { id: promo.id, badge: promo.badge || null, headline: promo.headline || null, endsAt: promo.endsAt || null } : null,
             status

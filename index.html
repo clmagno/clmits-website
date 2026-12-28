@@ -83,7 +83,10 @@
                 "provider": { "@id": "https://clmits.com/#organization" },
                 "inLanguage": "en",
                 "teaches": ["Python", "SQL", "Pandas", "ETL", "BigQuery", "Apache Airflow", "Apache Spark", "Docker"],
-                "offers": { "@type": "Offer", "category": "Paid", "price": "35000", "priceCurrency": "PHP", "url": "https://clmits.com/?reserve=cloud-de-bundle#bootcamp-cloud-de-bundle" },
+                "offers": [
+                    { "@type": "Offer", "name": "Promo, until January 1, 2027", "category": "Paid", "price": "25000", "priceCurrency": "PHP", "validFrom": "2026-12-29T00:00:00+08:00", "priceValidUntil": "2027-01-01", "url": "https://clmits.com/?reserve=cloud-de-bundle#bootcamp-cloud-de-bundle" },
+                    { "@type": "Offer", "name": "Regular rate", "category": "Paid", "price": "35000", "priceCurrency": "PHP", "url": "https://clmits.com/?reserve=cloud-de-bundle#bootcamp-cloud-de-bundle" }
+                ],
                 "hasCourseInstance": { "@type": "CourseInstance", "courseMode": "Online", "courseSchedule": { "@type": "Schedule", "repeatFrequency": "P1W", "repeatCount": 12, "byDay": "https://schema.org/Saturday", "startTime": "13:00", "endTime": "16:00", "duration": "PT3H", "scheduleTimezone": "Asia/Manila" }, "instructor": { "@id": "https://clmits.com/#founder" } }
             },
             {
@@ -610,6 +613,10 @@
                                 <p class="mt-2 text-xs font-bold text-lime-200"><span data-promo-slots></span><span data-promo-countdown></span></p>
                                 <button type="button" onclick="openReserveModal('cloud-de-bundle')" class="mt-3 rounded-lg bg-lime-400 px-4 py-2 text-sm font-black text-ink transition hover:-translate-y-0.5 hover:brightness-105">Reserve with <span data-promo-dp></span> DP →</button>
                             </div>
+                            <div class="mb-5 rounded-xl border border-violet-400/40 bg-violet-500/10 p-4">
+                                <p class="text-[11px] font-black uppercase tracking-wide text-violet-300">The December batch is ongoing · you can still join</p>
+                                <p class="mt-1 text-sm leading-6 text-white/80">Only 2 sessions have been held so far. You'll get the recordings of both, and if anything in them isn't clear, we'll schedule a make-up class for you.</p>
+                            </div>
                             <span class="mb-4 inline-block rounded-md bg-violet-500/15 px-3 py-1 text-[11px] font-black uppercase tracking-wide text-violet-300">Flagship Bundle · 12 Weeks</span>
                             <h3 class="text-2xl font-black tracking-tight text-white">Cloud + Data Engineering Track</h3>
                             <p class="mt-1 text-xs font-bold uppercase tracking-wide text-violet-300/80">Data Engineering Career Accelerator — From Beginner to Professional</p>
@@ -727,18 +734,19 @@
                                     <p class="text-xs text-white/60">1:00–4:00 PM · December 2026 cohort · 12 sessions</p>
                                 </div>
                                 <div class="sm:text-right">
-                                    <p class="text-[11px] font-bold uppercase tracking-wide text-white/40">Early Bird (Full Cash)</p>
+                                    <p id="cloudDePriceLabel" class="text-[11px] font-bold uppercase tracking-wide text-lime-300">Promo · until Jan 1 only</p>
                                     <div class="flex items-baseline gap-2 sm:justify-end">
-                                        <span class="text-3xl font-black text-violet-300">₱25,000</span>
-                                        <span class="text-sm font-bold text-white/40 line-through">₱35,000</span>
+                                        <span id="cloudDePrice" class="text-3xl font-black text-violet-300">₱25,000</span>
+                                        <span id="cloudDePriceWas" class="text-sm font-bold text-white/40 line-through">₱35,000</span>
                                     </div>
+                                    <p id="cloudDePriceNote" class="text-xs text-white/60">Full payment, or ₱12,500 down + 3 monthly installments</p>
                                 </div>
                             </div>
                             <p class="mt-4 text-xs text-white/50">Installment plans start with a down payment; the rest is paid off per the schedule above. Reserve below and we'll send GCash payment instructions, then your Pre-Work Starter Pack once payment is confirmed.</p>
                         </div>
                         <button type="button" onclick="openReserveModal('cloud-de-bundle')" class="flex w-full flex-wrap items-center justify-between gap-2 bg-violet-400 px-8 py-4 text-sm font-black text-ink transition hover:brightness-105">
                             <span>Reserve your slot →</span>
-                            <span id="cloudDeCtaNote" data-eb-deadline="cloud-de-bundle" class="text-xs font-bold opacity-70">Early bird ends Nov 20</span>
+                            <span id="cloudDeCtaNote" data-eb-deadline="cloud-de-bundle" class="text-xs font-bold opacity-70">₱25,000 promo · until Jan 1 only</span>
                         </button>
                         <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 px-7 py-3 text-xs font-bold text-white/60">
                             <span>Share:</span>
@@ -1867,7 +1875,7 @@
         function renderCloudDePricing() {
             const o = bootcampPricing && bootcampPricing['cloud-de-bundle'];
             if (!o) return;
-            const fullPrice = Math.max(...o.tiers.map((t) => t.totalCentavos));
+            const fullPrice = Math.max(...o.tiers.map((t) => t.regularTotalCentavos || t.totalCentavos));
             document.getElementById('cloudDePricingRows').innerHTML = o.tiers.map((t) => {
                 const closed = t.status !== 'open';
                 const save = fullPrice - t.totalCentavos;
@@ -1886,6 +1894,21 @@
                         <td class="p-3">${save > 0 ? peso(save) : '—'}</td>
                     </tr>`;
             }).join('');
+
+            // Headline price box: the cheapest tier open right now.
+            const open = o.tiers.filter((t) => t.status === 'open').sort((a, b) => a.totalCentavos - b.totalCentavos);
+            const best = open[0];
+            if (best) {
+                const plan = o.tiers.find((t) => t.status === 'open' && t.installmentCount > 1 && t.totalCentavos === best.totalCentavos);
+                document.getElementById('cloudDePriceLabel').textContent = best.promo ? `Promo · ${best.promo.badge || 'limited time'}` : best.label.replace(/\s*\(.*\)$/, '');
+                document.getElementById('cloudDePriceLabel').className = `text-[11px] font-bold uppercase tracking-wide ${best.promo ? 'text-lime-300' : 'text-white/40'}`;
+                document.getElementById('cloudDePrice').textContent = peso(best.totalCentavos);
+                const was = document.getElementById('cloudDePriceWas');
+                was.textContent = fullPrice > best.totalCentavos ? peso(fullPrice) : '';
+                document.getElementById('cloudDePriceNote').textContent = plan
+                    ? `Full payment, or ${peso(plan.dueTodayCentavos)} down + ${plan.installmentCount - 1} monthly installments`
+                    : 'Paid in full';
+            }
         }
 
         // Early Bird deadlines can be extended/ended from the portal admin
@@ -1935,7 +1958,7 @@
             bar.classList.remove('hidden');
             bar.classList.add('block');
 
-            const cloud = promos.find((p) => p.slug === 'cloud-de-bundle');
+            const cloud = promos.filter((p) => p.slug === 'cloud-de-bundle').sort((a, b) => a.tier.dueTodayCentavos - b.tier.dueTodayCentavos)[0];
             if (!cloud) { strip.classList.add('hidden'); return; }
             const t = cloud.tier;
             const cloudLeft = t.promo.endsAt ? timeLeft(t.promo.endsAt) : null;
@@ -1947,7 +1970,7 @@
             strip.querySelector('[data-promo-slots]').textContent = slotsText(bootcampPricing['cloud-de-bundle'].slotsLeft[t.pool]);
             strip.querySelector('[data-promo-countdown]').textContent = cloudLeft ? `Promo ends in ${cloudLeft}.` : '';
             strip.classList.remove('hidden');
-            cta.textContent = `${peso(t.dueTodayCentavos)} DP promo${cloudLeft ? ' · ends in ' + cloudLeft : ''}`;
+            cta.textContent = `${t.promo.badge || 'Promo'}${cloudLeft ? ' · ends in ' + cloudLeft : ''}`;
         }
 
         loadBootcampPricing()
@@ -1979,7 +2002,7 @@
                         <span class="flex-1">
                             <span class="flex items-start justify-between gap-2">
                                 <span class="font-bold">${t.label}</span>
-                                <span class="shrink-0 font-black">${open ? peso(t.totalCentavos) : TIER_STATUS_TEXT[t.status]}</span>
+                                <span class="shrink-0 font-black">${open && t.regularTotalCentavos > t.totalCentavos ? `<span class="mr-1 text-xs font-bold text-gray-400 line-through">${peso(t.regularTotalCentavos)}</span>` : ''}${open ? peso(t.totalCentavos) : TIER_STATUS_TEXT[t.status]}</span>
                             </span>
                             ${open && t.promo ? `<span class="mt-1 inline-block rounded bg-lime-400 px-1.5 py-0.5 text-[10px] font-black uppercase text-ink">${t.promo.badge || 'Promo'}${t.promo.endsAt && timeLeft(t.promo.endsAt) ? ' · ends in ' + timeLeft(t.promo.endsAt) : ''}</span>` : ''}
                             ${open ? `
@@ -2223,7 +2246,7 @@
         const BOOTCAMP_SHARE = {
             "cloud-de-bundle": {
                 "url": "https://clmits.com/bootcamps/cloud-data-engineering.html",
-                "caption": "🚀 Want to break into Data Engineering — one of the fastest-growing, highest-paying careers in tech?\n\nOur 12-week LIVE Cloud + Data Engineering Track starts December 5 (Saturdays, 1:00–4:00 PM, online).\n\n✅ Python, SQL, Pandas, ETL, BigQuery, Airflow, Spark & Docker\n✅ 12 hands-on projects for your GitHub portfolio\n✅ Recorded sessions you can rewatch anytime\n✅ ₱35,000 — or ₱17,500 down + 3 monthly payments\n\nSlots are limited. See the full curriculum and reserve yours 👇\n"
+                "caption": "🚀 Want to break into Data Engineering — one of the fastest-growing, highest-paying careers in tech?\n\n🔥 PROMO until January 1 only: ₱25,000 (regular ₱35,000) — pay in full, or ₱12,500 down + 3 monthly installments.\n\nOur 12-week LIVE Cloud + Data Engineering Track (Saturdays, 1:00–4:00 PM, online) is ongoing, and you can still join. Only 2 sessions have been held so far: you'll get both recordings, and we'll schedule a make-up class if anything isn't clear.\n\n✅ Python, SQL, Pandas, ETL, BigQuery, Airflow, Spark & Docker\n✅ 12 hands-on projects for your GitHub portfolio\n✅ Recorded sessions you can rewatch anytime\n\nPromo ends January 1. See the full curriculum and reserve yours 👇\n"
             },
             "gcp-bootcamp": {
                 "url": "https://clmits.com/bootcamps/gcp-cloud-engineer.html",

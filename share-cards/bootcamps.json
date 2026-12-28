@@ -16,15 +16,15 @@
             "Docker"
         ],
         "schedule": "Saturdays, 1:00–4:00 PM",
-        "starts": "Starts December 5, 2026",
-        "price": "₱35,000",
-        "priceNote": "or ₱17,500 down + 3 monthly payments",
+        "starts": "Ongoing batch · join now, catch up with recordings",
+        "price": "₱25,000",
+        "priceNote": "Until Jan 1 only (regular ₱35,000) · installments available",
         "extras": [
             "12 portfolio projects on GitHub",
             "Recorded sessions + Job Hunt portal"
         ],
-        "ogDescription": "12-week live bootcamp, Saturdays 1–4 PM, starts Dec 5. Python, SQL, ETL, BigQuery, Airflow, Spark & Docker — build a GitHub portfolio of 12 projects. ₱35,000 or ₱17,500 down. Limited slots.",
-        "caption": "🚀 Want to break into Data Engineering — one of the fastest-growing, highest-paying careers in tech?\n\nOur 12-week LIVE Cloud + Data Engineering Track starts December 5 (Saturdays, 1:00–4:00 PM, online).\n\n✅ Python, SQL, Pandas, ETL, BigQuery, Airflow, Spark & Docker\n✅ 12 hands-on projects for your GitHub portfolio\n✅ Recorded sessions you can rewatch anytime\n✅ ₱35,000 — or ₱17,500 down + 3 monthly payments\n\nSlots are limited. See the full curriculum and reserve yours 👇\n"
+        "ogDescription": "Promo until January 1 only: ₱25,000 (regular ₱35,000), full or ₱12,500 down + 3 monthly installments. 12-week live bootcamp, Saturdays 1–4 PM. The December batch is ongoing: only 2 sessions so far, with recordings and make-up classes.",
+        "caption": "🚀 Want to break into Data Engineering — one of the fastest-growing, highest-paying careers in tech?\n\n🔥 PROMO until January 1 only: ₱25,000 (regular ₱35,000) — pay in full, or ₱12,500 down + 3 monthly installments.\n\nOur 12-week LIVE Cloud + Data Engineering Track (Saturdays, 1:00–4:00 PM, online) is ongoing, and you can still join. Only 2 sessions have been held so far: you'll get both recordings, and we'll schedule a make-up class if anything isn't clear.\n\n✅ Python, SQL, Pandas, ETL, BigQuery, Airflow, Spark & Docker\n✅ 12 hands-on projects for your GitHub portfolio\n✅ Recorded sessions you can rewatch anytime\n\nPromo ends January 1. See the full curriculum and reserve yours 👇\n"
     },
     "gcp-bootcamp": {
         "page": "gcp-cloud-engineer",

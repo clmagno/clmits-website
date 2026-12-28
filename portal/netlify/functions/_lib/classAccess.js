@@ -34,9 +34,11 @@ async function rosterEmails(sql, cohortId) {
         where ce.cohort_id = ${cohortId} and ce.status = 'active'
         union
         -- Facilitators teach the class: same invite and folder access (migration 033).
+        -- Admins are skipped: they run the Google account that owns the event
+        -- and the folders, so sharing with them would only error or re-invite.
         select lower(coalesce(nullif(trim(u.google_email), ''), u.email))
         from cohort_facilitators cf join users u on u.id = cf.user_id
-        where cf.cohort_id = ${cohortId} and u.deactivated_at is null
+        where cf.cohort_id = ${cohortId} and u.deactivated_at is null and u.role = 'instructor'
     `;
     return rows.map((r) => r.email).filter(Boolean).sort();
 }

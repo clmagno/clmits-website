@@ -540,7 +540,7 @@
             slot.innerHTML = `
                 <div class="rounded-lg border border-line bg-paper p-4">
                     <p class="text-xs font-black uppercase tracking-wide text-gray-500">Facilitators</p>
-                    <p class="mt-1 text-xs text-gray-600">They sign in to their own Facilitator dashboard (classes, review queue, grading, schedule &amp; breaks, content unlock) for this cohort only. They are not enrolled as students, and they’re added to the class Calendar invite and Drive folder at the next access sync.</p>
+                    <p class="mt-1 text-xs text-gray-600">They sign in to their own Facilitator dashboard (classes, review queue, grading, schedule &amp; breaks, content unlock) for this cohort only. They are not enrolled as students, and they’re added to the class Calendar invite and Drive folder at the next access sync (admins aren’t, since they already run those).</p>
                     ${flash || ''}
                     <div class="mt-3 space-y-2">
                         ${data.facilitators.length ? data.facilitators.map((f) => `

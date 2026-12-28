@@ -500,4 +500,38 @@ function portalAccessEmail({ fullName, email, tempPassword, courseTitle, cohortN
     return { subject, html };
 }
 
-module.exports = { portalAccessEmail, passwordResetEmail, alumniWelcomeEmail, alumniAddedEmail, submissionReviewedEmail, plainTextEmailHtml, paymentReminderText, reservationReceivedEmail, welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };
+// "You're enrolled" for a private self-paced training (admin-course-learners.js).
+// tempPassword is set for learners who have never signed in (fresh login
+// details); everyone else is told to sign in with their existing password.
+function courseAccessEmail({ fullName, email, tempPassword, courseTitle, courseSlug, moduleCount, note, portalUrl }) {
+    const courseUrl = `${portalUrl}/course.html?slug=${encodeURIComponent(courseSlug)}`;
+    const noteHtml = note ? `<p>${escapeHtml(note).replace(/\n/g, '<br>')}</p>` : '';
+    const login = tempPassword
+        ? `<div style="margin:24px 0;padding:16px;border:1px solid #ddd;border-radius:8px;background:#f7f7f7;">
+            <p style="margin:0 0 8px 0;font-weight:bold;">Your Portal Login</p>
+            <p style="margin:0;">Email: ${escapeHtml(email)}</p>
+            <p style="margin:0;">Temporary Password: <code>${escapeHtml(tempPassword)}</code></p>
+            <p style="margin:8px 0 0 0;"><a href="${escapeHtml(portalUrl)}/login.html">${escapeHtml(portalUrl)}/login.html</a></p>
+            <p style="margin:8px 0 0 0;color:#b45309;font-weight:bold;">⚠️ Please sign in and set your own password right away, then add your full name on your Account page.</p>
+        </div>`
+        : `<p>Sign in at <a href="${escapeHtml(portalUrl)}/login.html">${escapeHtml(portalUrl)}/login.html</a> with your email (${escapeHtml(email)}) and your current password. Forgot it? Use “Forgot password?” on the sign-in page.</p>`;
+    return {
+        subject: `You're enrolled: ${courseTitle}`,
+        html: `
+    <meta charset="UTF-8">
+    <div style="${BASE_STYLE}">
+        <p>Hi ${escapeHtml(firstNameOf(fullName))},</p>
+        <p>You now have access to <strong>${escapeHtml(courseTitle)}</strong> on the CL Magno I.T. Solutions learning portal.</p>
+        ${noteHtml}
+        <p>It's self-paced: ${moduleCount ? `${moduleCount} modules, each with` : 'each module has'} a reading, downloadable templates and a short quiz. Go in order, at your own pace. The portal saves your progress and quiz scores.</p>
+        <p><a href="${escapeHtml(courseUrl)}" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;border-radius:8px;text-decoration:none;font-weight:bold;">Open the course</a></p>
+        ${login}
+        <p style="margin-top:24px;">Best regards,</p>
+        <p style="margin:0;"><strong>Christopher Lloyd Magno</strong><br>
+        Founder, CL Magno I.T. Solutions</p>
+        <p style="margin-top:8px;color:#555;">0918-685-1819<br>02 8654 2970</p>
+    </div>`
+    };
+}
+
+module.exports = { courseAccessEmail, portalAccessEmail, passwordResetEmail, alumniWelcomeEmail, alumniAddedEmail, submissionReviewedEmail, plainTextEmailHtml, paymentReminderText, reservationReceivedEmail, welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };

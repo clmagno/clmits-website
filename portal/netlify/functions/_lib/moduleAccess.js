@@ -1,16 +1,31 @@
-// Who can open a course module (its reading, quiz, and attached files).
-// Same rule course-content.js has always applied: free-preview modules are
-// open to everyone; the rest need an active subscription for a subscription
-// course, or just a sign-in otherwise. Admins and instructors always can.
+// Who can open a course and its modules (reading, quiz, attached files).
+//   - Admins and instructors (facilitators): always.
+//   - Private course (courses.is_private): only learners with an enrollments
+//     row for it. Free-preview modules don't apply, so nothing leaks.
+//   - Subscription course: free-preview modules are open to everyone; the rest
+//     need an active subscription.
+//   - Any other course: any signed-in user.
+// `course` is any row with requires_subscription, is_private and the course id
+// as `course_id` (or `id`).
+
+async function courseAccess(sql, sessionUser, course) {
+    if (!sessionUser) return { signedIn: false, staff: false, enrolled: false };
+    const [me] = await sql`select role, subscription_until from users where id = ${sessionUser.id}`;
+    if (!me) return { signedIn: false, staff: false, enrolled: false };
+    const staff = me.role === 'admin' || me.role === 'instructor';
+    if (staff) return { signedIn: true, staff, enrolled: true };
+    if (course.is_private) {
+        const courseId = course.course_id || course.id;
+        const [row] = await sql`select 1 as ok from enrollments where user_id = ${sessionUser.id} and course_id = ${courseId}`;
+        return { signedIn: true, staff, enrolled: Boolean(row) };
+    }
+    if (!course.requires_subscription) return { signedIn: true, staff, enrolled: true };
+    return { signedIn: true, staff, enrolled: Boolean(me.subscription_until && new Date(me.subscription_until) > new Date()) };
+}
 
 async function canOpenModule(sql, sessionUser, moduleRow) {
-    if (moduleRow.is_free_preview) return true;
-    if (!sessionUser) return false;
-    const [me] = await sql`select role, subscription_until from users where id = ${sessionUser.id}`;
-    if (!me) return false;
-    if (me.role === 'admin' || me.role === 'instructor') return true;
-    if (!moduleRow.requires_subscription) return true;
-    return Boolean(me.subscription_until && new Date(me.subscription_until) > new Date());
+    if (moduleRow.is_free_preview && !moduleRow.is_private) return true;
+    return (await courseAccess(sql, sessionUser, moduleRow)).enrolled;
 }
 
 const MAX_RESOURCE_BYTES = 4 * 1024 * 1024;
@@ -31,4 +46,4 @@ function contentTypeFor(filename, kind) {
     return map[ext] || (kind === 'sql' ? 'text/plain; charset=utf-8' : 'application/octet-stream');
 }
 
-module.exports = { canOpenModule, MAX_RESOURCE_BYTES, contentTypeFor };
+module.exports = { courseAccess, canOpenModule, MAX_RESOURCE_BYTES, contentTypeFor };

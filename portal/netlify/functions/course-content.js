@@ -1,5 +1,6 @@
 const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
+const { courseAccess } = require('./_lib/moduleAccess');
 
 exports.handler = async (event) => {
     if (event.httpMethod !== 'GET') {
@@ -12,23 +13,21 @@ exports.handler = async (event) => {
     }
 
     const sql = getDb();
-    const [course] = await sql`select id, slug, title, description, requires_subscription from courses where slug = ${slug}`;
+    const [course] = await sql`select id, slug, title, description, requires_subscription, is_private from courses where slug = ${slug}`;
     if (!course) {
         return { statusCode: 404, body: JSON.stringify({ error: 'Course not found.' }) };
     }
 
     const sessionUser = getSessionUser(event);
 
-    let hasSubscription = false;
-    if (sessionUser) {
-        const [me] = await sql`select subscription_until from users where id = ${sessionUser.id}`;
-        hasSubscription = Boolean(me && me.subscription_until && new Date(me.subscription_until) > new Date());
+    // "enrolled" = can open every module (_lib/moduleAccess.js): an active
+    // subscription for a subscription course, an enrollment for a private one,
+    // a sign-in otherwise; staff always. A private course doesn't exist for
+    // anyone else, so it isn't even listed to them.
+    const { enrolled } = await courseAccess(sql, sessionUser, course);
+    if (course.is_private && !enrolled) {
+        return { statusCode: 404, body: JSON.stringify({ error: 'Course not found.' }) };
     }
-
-    // "enrolled" here means "currently has paid access to this course" -- for a
-    // subscription course that's an active subscription; a course that doesn't
-    // require a subscription (none currently) would be open to any signed-in user.
-    const enrolled = course.requires_subscription ? hasSubscription : Boolean(sessionUser);
 
     const modules = await sql`
         select m.id, m.position, m.title, m.description, m.video_url, m.reading_content, m.is_free_preview,
@@ -95,9 +94,9 @@ exports.handler = async (event) => {
 
     return {
         statusCode: 200,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, private' },
         body: JSON.stringify({
-            course: { slug: course.slug, title: course.title, description: course.description },
+            course: { slug: course.slug, title: course.title, description: course.description, isPrivate: course.is_private },
             enrolled,
             requiresSubscription: course.requires_subscription,
             signedIn: Boolean(sessionUser),

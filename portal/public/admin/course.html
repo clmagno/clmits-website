@@ -52,6 +52,10 @@
                     <input type="checkbox" name="requiresSubscription" class="h-4 w-4">
                     Requires an active subscription
                 </label>
+                <label id="privateField" class="mt-2 hidden items-center gap-2 text-sm">
+                    <input type="checkbox" name="isPrivate" class="h-4 w-4">
+                    Private: only learners added under <strong>Learners</strong> (plus admins and facilitators) can see it
+                </label>
 
                 <div class="mt-4">
                     <label class="mb-1 block text-xs font-black uppercase tracking-wide text-gray-500">Pre-Work Setup Guide URL</label>
@@ -324,6 +328,11 @@
             document.getElementById('courseForm').title.value = course.title;
             document.getElementById('courseForm').description.value = course.description || '';
             document.getElementById('courseForm').requiresSubscription.checked = course.requires_subscription;
+            document.getElementById('courseForm').isPrivate.checked = Boolean(course.is_private);
+            if (session.role === 'admin') {
+                document.getElementById('privateField').classList.remove('hidden');
+                document.getElementById('privateField').classList.add('flex');
+            }
             document.getElementById('courseForm').setupGuideUrl.value = course.setup_guide_url || '';
             document.getElementById('courseForm').lessonPlan.value = course.lesson_plan || '';
             document.getElementById('slugDisplay').value = course.slug;
@@ -339,6 +348,7 @@
                         title: form.title.value,
                         description: form.description.value,
                         requiresSubscription: form.requiresSubscription.checked,
+                        ...(session.role === 'admin' ? { isPrivate: form.isPrivate.checked } : {}),
                         setupGuideUrl: form.setupGuideUrl.value,
                         lessonPlan: form.lessonPlan.value
                     })
@@ -347,6 +357,8 @@
                 if (ok) {
                     statusEl.textContent = 'Saved.';
                     statusEl.className = 'text-sm font-bold text-emerald-600';
+                    // Turning "Private" on or off shows/hides the Learners panel.
+                    if (session.role === 'admin' && form.isPrivate.checked !== Boolean(course.is_private)) window.location.reload();
                 } else {
                     statusEl.textContent = (data && data.error) || 'Could not save.';
                     statusEl.className = 'text-sm font-bold text-red-600';
@@ -381,6 +393,7 @@
 
             renderModules();
             initActivities(course.id);
+            if (session.role === 'admin' && course.is_private) initLearners(course.slug);
         })();
     </script>
     <script>
@@ -624,6 +637,137 @@
                     reload();
                 });
             });
+        }
+    </script>
+    <script>
+        // ---- Learners of a private course (admin-course-learners.js) ----
+        function lrnEscape(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
+        function initLearners(courseSlug) {
+            const section = document.createElement('div');
+            section.className = 'mt-8 rounded-xl border border-line bg-white p-6';
+            section.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-2xl font-black tracking-tight">Learners</h2>
+                        <p class="mt-1 text-sm text-gray-600">This course is private: only the people listed here (plus admins and facilitators) can see it. Adding someone sends <strong>no email</strong>; use “Email access” when you're ready.</p>
+                    </div>
+                    <span id="lrnCount" class="rounded-md bg-signal/10 px-3 py-1 text-xs font-black text-signal"></span>
+                </div>
+                <details class="mt-5 rounded-lg border border-line p-4">
+                    <summary class="cursor-pointer text-sm font-black">+ Add learners</summary>
+                    <p class="mt-3 text-xs text-gray-500">One per line: <code>email</code>, <code>Full Name &lt;email&gt;</code>, or paste two columns (name, email) from a spreadsheet. New accounts are created without a usable password until you email them access.</p>
+                    <textarea id="lrnLines" rows="6" class="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-xs outline-none focus:border-ink" placeholder="Juan Dela Cruz <juan.delacruz@example.gov.ph>"></textarea>
+                    <div class="mt-2 flex items-center gap-3">
+                        <button type="button" id="lrnAddBtn" class="rounded-lg bg-ink px-4 py-2 text-xs font-black text-white">Add learners</button>
+                        <p id="lrnAddStatus" class="text-xs font-bold"></p>
+                    </div>
+                </details>
+                <details class="mt-3 rounded-lg border border-line p-4">
+                    <summary class="cursor-pointer text-sm font-black">✉️ Email access</summary>
+                    <p class="mt-3 text-xs text-gray-500">Sends “You're enrolled” with a link to the course. Learners who have never signed in get a fresh temporary password in it; the others are told to use their current password. Tick learners below to email only them (none ticked = everyone).</p>
+                    <textarea id="lrnNote" rows="3" class="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink" placeholder="Optional note shown in the email (e.g. target completion date, who to ask for help)"></textarea>
+                    <div class="mt-2 flex flex-wrap items-center gap-3">
+                        <button type="button" id="lrnPreviewBtn" class="rounded-lg border border-ink px-4 py-2 text-xs font-black">Preview</button>
+                        <button type="button" id="lrnSendBtn" class="hidden rounded-lg bg-ink px-4 py-2 text-xs font-black text-white">Send</button>
+                        <p id="lrnEmailStatus" class="text-xs font-bold"></p>
+                    </div>
+                    <div id="lrnPreview" class="mt-3 hidden"></div>
+                </details>
+                <div id="lrnList" class="mt-5 overflow-x-auto"></div>`;
+            document.getElementById('courseForm').after(section);
+
+            let learners = [];
+            const selected = () => Array.from(section.querySelectorAll('[data-lrn-pick]:checked')).map((el) => el.value);
+            const fmt = (d) => d ? new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+
+            function render(totalModules) {
+                document.getElementById('lrnCount').textContent = `${learners.length} learner${learners.length === 1 ? '' : 's'}`;
+                if (!learners.length) {
+                    document.getElementById('lrnList').innerHTML = '<p class="text-sm text-gray-600">No learners yet.</p>';
+                    return;
+                }
+                document.getElementById('lrnList').innerHTML = `
+                    <table class="w-full text-left text-sm">
+                        <thead><tr class="border-b border-line text-xs uppercase tracking-wide text-gray-500">
+                            <th class="py-2 pr-2"></th><th class="py-2 pr-4">Learner</th><th class="py-2 pr-4">Progress</th><th class="py-2 pr-4">Quizzes</th><th class="py-2 pr-4">Last active</th><th class="py-2"></th>
+                        </tr></thead>
+                        <tbody>${learners.map((l) => `
+                            <tr class="border-b border-line/60 ${l.deactivated_at ? 'opacity-50' : ''}">
+                                <td class="py-2 pr-2"><input type="checkbox" data-lrn-pick value="${l.id}" class="h-4 w-4"></td>
+                                <td class="py-2 pr-4"><div class="font-bold">${lrnEscape(l.full_name || '—')}</div><div class="text-xs text-gray-500">${lrnEscape(l.email)}${l.deactivated_at ? ' · inactive' : ''}</div></td>
+                                <td class="py-2 pr-4 text-xs font-bold">${l.completed} / ${totalModules} modules</td>
+                                <td class="py-2 pr-4 text-xs">${l.quizzes_taken ? `${l.quizzes_taken} taken · best avg ${l.avg_best_pct}%` : '—'}</td>
+                                <td class="py-2 pr-4 text-xs">${l.last_seen_at ? fmt(l.last_seen_at) : '<span class="font-bold text-amber-600">Hasn\'t signed in</span>'}</td>
+                                <td class="py-2 text-right"><button type="button" data-lrn-remove="${l.id}" class="text-xs font-bold text-red-600 hover:underline">Remove</button></td>
+                            </tr>`).join('')}</tbody>
+                    </table>`;
+                section.querySelectorAll('[data-lrn-remove]').forEach((btn) => btn.addEventListener('click', async () => {
+                    const l = learners.find((x) => x.id === btn.dataset.lrnRemove);
+                    if (!confirm(`Remove ${l.email} from this course? Their progress and quiz scores are kept if you add them back.`)) return;
+                    const { ok, data } = await apiFetch('admin-course-learners', { method: 'POST', body: JSON.stringify({ slug: courseSlug, action: 'remove', userId: l.id }) });
+                    if (ok) { learners = data.learners; render(totalModules); }
+                }));
+            }
+
+            let totalModules = 0;
+            async function load() {
+                const { ok, data } = await apiFetch(`admin-course-learners?slug=${encodeURIComponent(courseSlug)}`);
+                if (!ok) { document.getElementById('lrnList').textContent = (data && data.error) || 'Could not load learners.'; return; }
+                learners = data.learners;
+                totalModules = data.course.module_count;
+                render(totalModules);
+            }
+
+            document.getElementById('lrnAddBtn').addEventListener('click', async () => {
+                const status = document.getElementById('lrnAddStatus');
+                status.className = 'text-xs font-bold text-gray-500';
+                status.textContent = 'Adding...';
+                const { ok, data } = await apiFetch('admin-course-learners', { method: 'POST', body: JSON.stringify({ slug: courseSlug, action: 'add', lines: document.getElementById('lrnLines').value }) });
+                if (!ok) { status.className = 'text-xs font-bold text-red-600'; status.textContent = (data && data.error) || 'Could not add.'; return; }
+                learners = data.learners; render(totalModules);
+                const made = data.added.filter((a) => a.created).length;
+                status.className = 'text-xs font-bold text-emerald-600';
+                status.innerHTML = `Added ${data.added.length}${made ? ` (${made} new account${made === 1 ? '' : 's'})` : ''}.`
+                    + (data.skipped.length ? ` <span class="text-amber-700">Skipped ${data.skipped.length}: ${data.skipped.map((x) => `${lrnEscape(x.line)} (${lrnEscape(x.reason)})`).join('; ')}</span>` : '');
+                if (data.added.length) document.getElementById('lrnLines').value = '';
+            });
+
+            async function emailCall(dryRun) {
+                const ids = selected();
+                return apiFetch('admin-course-learners', { method: 'POST', body: JSON.stringify({
+                    slug: courseSlug, action: 'email', dryRun, note: document.getElementById('lrnNote').value, ...(ids.length ? { userIds: ids } : {})
+                }) });
+            }
+            document.getElementById('lrnPreviewBtn').addEventListener('click', async () => {
+                const status = document.getElementById('lrnEmailStatus');
+                const box = document.getElementById('lrnPreview');
+                const { ok, data } = await emailCall(true);
+                if (!ok) { status.className = 'text-xs font-bold text-red-600'; status.textContent = (data && data.error) || 'Could not preview.'; return; }
+                if (!data.recipients.length) { status.textContent = 'No active learners to email.'; box.classList.add('hidden'); document.getElementById('lrnSendBtn').classList.add('hidden'); return; }
+                const fresh = data.recipients.filter((r) => r.newPassword).length;
+                status.className = 'text-xs font-bold text-gray-600';
+                status.textContent = `${data.recipients.length} recipient${data.recipients.length === 1 ? '' : 's'}${fresh ? ` · ${fresh} get a new temporary password` : ''}. Check the preview, then Send.`;
+                const frame = (m) => `<p class="mt-3 text-xs font-black">Subject: ${lrnEscape(m.subject)}</p><iframe sandbox class="mt-1 h-96 w-full rounded-lg border border-line bg-white" srcdoc="${lrnEscape(m.html)}"></iframe>`;
+                box.innerHTML = `<p class="text-xs text-gray-500">To: ${data.recipients.map((r) => lrnEscape(r.email)).join(', ')}</p>${frame(data.sample)}${data.sampleReturning ? `<p class="mt-3 text-xs text-gray-500">Learners who already signed in get this version instead:</p>${frame(data.sampleReturning)}` : ''}`;
+                box.classList.remove('hidden');
+                document.getElementById('lrnSendBtn').classList.remove('hidden');
+            });
+            document.getElementById('lrnSendBtn').addEventListener('click', async () => {
+                if (!confirm('Send the access email now?')) return;
+                const status = document.getElementById('lrnEmailStatus');
+                status.textContent = 'Sending...';
+                const { ok, data } = await emailCall(false);
+                if (!ok) { status.className = 'text-xs font-bold text-red-600'; status.textContent = (data && data.error) || 'Could not send.'; return; }
+                const failed = data.results.filter((r) => !r.sent);
+                status.className = `text-xs font-bold ${failed.length ? 'text-red-600' : 'text-emerald-600'}`;
+                status.textContent = `Sent ${data.sent} of ${data.of}.${failed.length ? ` Failed: ${failed.map((r) => r.email).join(', ')}` : ''}`;
+                document.getElementById('lrnSendBtn').classList.add('hidden');
+                document.getElementById('lrnPreview').classList.add('hidden');
+            });
+
+            load();
         }
     </script>
 </body>

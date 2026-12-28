@@ -1,5 +1,6 @@
 const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
+const { canOpenModule } = require('./_lib/moduleAccess');
 
 // Loads a module's quiz if that module is unlocked for the caller. Options are
 // returned without `is_correct` -- grading happens server-side in quiz-submit.js.
@@ -17,7 +18,7 @@ exports.handler = async (event) => {
     const sql = getDb();
 
     const [module] = await sql`
-        select m.id, m.is_free_preview, c.requires_subscription
+        select m.id, m.is_free_preview, c.id as course_id, c.requires_subscription, c.is_private
         from modules m
         join courses c on c.id = m.course_id
         where c.slug = ${slug} and m.position = ${Number(position)}
@@ -26,12 +27,10 @@ exports.handler = async (event) => {
         return { statusCode: 404, body: JSON.stringify({ error: 'Module not found.' }) };
     }
 
-    let hasSubscription = false;
-    if (sessionUser) {
-        const [me] = await sql`select subscription_until from users where id = ${sessionUser.id}`;
-        hasSubscription = Boolean(me && me.subscription_until && new Date(me.subscription_until) > new Date());
+    const unlocked = await canOpenModule(sql, sessionUser, module);
+    if (!unlocked && module.is_private) {
+        return { statusCode: 404, body: JSON.stringify({ error: 'Module not found.' }) };
     }
-    const unlocked = module.is_free_preview || (module.requires_subscription ? hasSubscription : Boolean(sessionUser));
     if (!unlocked) {
         return { statusCode: 403, body: JSON.stringify({ error: 'Not unlocked.' }) };
     }

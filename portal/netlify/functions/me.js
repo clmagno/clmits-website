@@ -33,19 +33,26 @@ exports.handler = async (event) => {
     const active = Boolean(me && me.subscription_until && new Date(me.subscription_until) > new Date());
     const role = me ? me.role : 'student';
 
+    // Subscription courses for everyone, plus private courses (_lib/moduleAccess.js)
+    // the learner was added to -- staff see every private course. Private ones
+    // come first: they're the training the learner was enrolled in.
+    const staff = role === 'admin' || role === 'instructor';
     const courses = await sql`
         select
             c.slug,
             c.title,
             c.description,
+            c.is_private,
             count(m.id)::int as total_modules,
             count(mp.module_id)::int as completed_modules
         from courses c
         left join modules m on m.course_id = c.id
         left join module_progress mp on mp.module_id = m.id and mp.user_id = ${sessionUser.id}
-        where c.requires_subscription = true
-        group by c.slug, c.title, c.description
-        order by c.title
+        where (c.requires_subscription = true and not c.is_private)
+           or (c.is_private and (${staff} or exists (
+                select 1 from enrollments e where e.course_id = c.id and e.user_id = ${sessionUser.id})))
+        group by c.slug, c.title, c.description, c.is_private
+        order by c.is_private desc, c.title
     `;
 
     // Don't advertise "Reserve your slot" for a bootcamp the learner is

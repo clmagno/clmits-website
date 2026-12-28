@@ -15,8 +15,9 @@ exports.handler = async (event) => {
 
     if (event.httpMethod === 'GET') {
         const courses = await sql`
-            select c.id, c.slug, c.title, c.description, c.requires_subscription, c.is_catalog_only,
-                (select count(*) from modules m where m.course_id = c.id)::int as module_count
+            select c.id, c.slug, c.title, c.description, c.requires_subscription, c.is_catalog_only, c.is_private,
+                (select count(*) from modules m where m.course_id = c.id)::int as module_count,
+                (select count(*) from enrollments e where e.course_id = c.id)::int as learner_count
             from courses c
             order by c.title
         `;

@@ -116,7 +116,9 @@
     <script src="../js/admin-notify.js"></script>
     <script>
         function renderCourseRow(c) {
-            const badge = c.requires_subscription
+            const badge = c.is_private
+                ? `<span class="rounded-md bg-signal/10 px-2 py-1 text-[11px] font-black text-signal">Private &middot; ${c.learner_count} learner${c.learner_count === 1 ? '' : 's'}</span>`
+                : c.requires_subscription
                 ? '<span class="rounded-md bg-amber-100 px-2 py-1 text-[11px] font-black text-amber-700">Subscription</span>'
                 : '<span class="rounded-md bg-gray-100 px-2 py-1 text-[11px] font-black text-gray-600">Open</span>';
             return `

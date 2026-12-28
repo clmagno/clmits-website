@@ -16,7 +16,7 @@ exports.handler = async (event) => {
     }
 
     const [course] = await sql`
-        select id, slug, title, description, requires_subscription, is_catalog_only, lesson_plan, setup_guide_url
+        select id, slug, title, description, requires_subscription, is_catalog_only, is_private, lesson_plan, setup_guide_url
         from courses where slug = ${slug}
     `;
     if (!course) {
@@ -60,6 +60,10 @@ exports.handler = async (event) => {
                 setup_guide_url = ${body.setupGuideUrl ? String(body.setupGuideUrl).trim() : null}
             where id = ${course.id}
         `;
+        // Only an admin decides who can see a course (private = enrolled learners only).
+        if (auth.role === 'admin' && typeof body.isPrivate === 'boolean') {
+            await sql`update courses set is_private = ${body.isPrivate} where id = ${course.id}`;
+        }
         return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: true }) };
     }
 

@@ -13,7 +13,7 @@ exports.handler = async (event) => {
     const sql = getDb();
     const [r] = await sql`
         select r.kind, r.filename, r.content_type, r.data_base64, r.url,
-               m.is_free_preview, c.requires_subscription
+               m.is_free_preview, c.id as course_id, c.requires_subscription, c.is_private
         from module_resources r
         join modules m on m.id = r.module_id
         join courses c on c.id = m.course_id

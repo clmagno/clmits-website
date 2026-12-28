@@ -64,7 +64,15 @@ exports.handler = async (event) => {
                (select round(avg(best.pct))::int from (
                     select max(qa.score::numeric / nullif(qa.total, 0) * 100) as pct
                     from quiz_attempts qa join quizzes q on q.id = qa.quiz_id join modules m on m.id = q.module_id
-                    where qa.user_id = u.id and m.course_id = ${course.id} group by qa.quiz_id) best) as avg_best_pct
+                    where qa.user_id = u.id and m.course_id = ${course.id} group by qa.quiz_id) best) as avg_best_pct,
+               (select count(*)::int from submissions s join activities a on a.id = s.activity_id
+                 where s.user_id = u.id and a.course_id = ${course.id} and s.cohort_id is null) as assignments_submitted,
+               (select count(*)::int from submissions s join activities a on a.id = s.activity_id
+                 where s.user_id = u.id and a.course_id = ${course.id} and s.cohort_id is null and s.status = 'graded') as assignments_accepted,
+               (select count(*)::int from submissions s join activities a on a.id = s.activity_id
+                 where s.user_id = u.id and a.course_id = ${course.id} and s.cohort_id is null and s.status = 'submitted') as assignments_waiting,
+               (select count(*)::int from submissions s join activities a on a.id = s.activity_id
+                 where s.user_id = u.id and a.course_id = ${course.id} and s.cohort_id is null and s.status = 'returned') as assignments_returned
         from enrollments e
         join users u on u.id = e.user_id
         left join users ab on ab.id = e.added_by

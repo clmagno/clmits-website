@@ -1,13 +1,16 @@
-// Imports the "Project Management for LGU Project Managers (City of Taguig)"
-// course from the "project passive" folder.
+// Imports the "IT Project Management for Local Governments" course
+// (slug lgu-project-management) from the "project passive" folder.
 //
 //   node portal/tools/import-lgu-pm.js "<path to project passive>" [--dry-run] [--show=7]
 //
 // Needs @neondatabase/serverless on NODE_PATH and DATABASE_URL in portal/.env,
-// and migration 036 (courses.is_private).
+// and migrations 036 (courses.is_private) and 037 (course assignments).
 //
 // Source folder: <project passive>/LGU Project Management/
 //   course.json                slug, title, description
+//   assignments.json           { NN: { title, rubric: [criterion, ...] } }: one workplace
+//                              assignment per module; its instructions are the module's
+//                              "## Apply it to your project" section
 //   modules/NN.md              frontmatter (title, description) + reading
 //   quizzes/part1..4.js        { N: [[prompt, [options], correctIndex, explanation], ...] }
 //   toolkit/                   LGU-PM-Toolkit.xlsx + NN-*.docx templates (built by _build/*.py)
@@ -16,8 +19,9 @@
 // see or open it. No module is a free preview.
 //
 // Safe to re-run: modules are matched by source_key (lgupm-NN) and files by
-// module_resources.source_key, so a re-run updates readings and templates in
-// place and keeps learner progress. A quiz is rebuilt only while nobody has
+// module_resources.source_key, and assignments by activities.source_key, so a
+// re-run updates readings, templates and assignments in place and keeps
+// learner progress and submissions. A quiz is rebuilt only while nobody has
 // attempted it; once there are attempts it is left alone (with a warning).
 // Answer options are shuffled with a fixed seed, so a re-run gives the same order.
 const fs = require('fs');
@@ -29,7 +33,7 @@ if (!ROOT || !fs.existsSync(ROOT)) throw new Error('Usage: node import-lgu-pm.js
 
 const DIR = path.join(ROOT, 'LGU Project Management');
 const TOOLKIT = path.join(DIR, 'toolkit');
-const WORKBOOK = 'LGU-PM-Toolkit.xlsx';
+const WORKBOOK = 'PM-Toolkit.xlsx';
 const WORKBOOK_MODULES = [1, 4, 6, 7, 8, 9, 10, 12, 13, 15, 16, 17, 18, 20, 22, 24];
 const EXTRA_DOCS = { 13: ['09-Market-Research-Record.docx'] };   // templates reused by a later module
 const MAX_BYTES = 4 * 1024 * 1024;   // same limit as module-resource uploads
@@ -86,22 +90,22 @@ const DOC_TITLES = {
     '02-Project-Brief.docx': 'Project Brief',
     '03-Phase-Gate-Checklist.docx': 'Phase Gate Checklist',
     '04-Business-Case.docx': 'Business Case',
-    '05-Project-Charter.docx': 'Project Charter (City ICTO format)',
+    '05-Project-Charter.docx': 'Project Charter (ICT Office format)',
     '06-Project-Team-Order.docx': 'Project Team Order (draft for Legal)',
     '07-Requirements-and-Scope-Statement.docx': 'Requirements and Scope Statement',
     '09-Market-Research-Record.docx': 'Market Research Record',
-    '11-Quality-Plan-and-ITP.docx': 'Quality Plan and Inspection & Test Plan',
-    '11-Inspection-and-Acceptance-Checklist.docx': 'Inspection and Acceptance Checklist',
+    '11-Test-and-Acceptance-Plan.docx': 'Test and Acceptance Plan',
+    '11-IT-Acceptance-Checklist.docx': 'IT Acceptance Checklist',
     '12-Meeting-Agenda-and-Minutes.docx': 'Meeting Agenda and Minutes',
     '14-Terms-of-Reference.docx': 'Terms of Reference',
-    '15-Kickoff-and-Preconstruction-Agendas.docx': 'Kickoff and Pre-construction Meeting Agendas',
+    '15-Kickoff-and-Sprint-Agendas.docx': 'Kickoff and Sprint Meeting Agendas',
     '16-Status-Report.docx': 'Status Report',
     '17-Change-Request-Form.docx': 'Change Request Form',
     '18-Payment-and-Audit-Readiness-Checklist.docx': 'Payment and Audit Readiness Checklist',
-    '19-Closeout-Checklist-and-Turnover.docx': 'Closeout Checklist and Turnover',
+    '19-GoLive-Turnover-and-Closeout-Checklist.docx': 'Go-Live, Turnover and Closeout Checklist',
     '19-Lessons-Learned-and-Final-Report.docx': 'Lessons Learned and Final Report',
     '21-Digital-Project-Readiness-Checklist.docx': 'Digital Project Readiness Checklist',
-    '22-Infrastructure-PreConstruction-Checklist.docx': 'Infrastructure Pre-Construction Checklist',
+    '22-EGov-Compliance-Checklist.docx': 'E-Government Compliance Checklist',
     '23-Ethics-and-COI-Declaration.docx': 'Ethics and Conflict of Interest Declaration',
     '24-Project-Management-Plan.docx': 'Project Management Plan'
 };
@@ -113,6 +117,14 @@ function titleFor(file) {
 
 // ---------- build definitions ----------
 const course = JSON.parse(read(path.join(DIR, 'course.json')));
+const assignments = JSON.parse(read(path.join(DIR, 'assignments.json')));
+
+// The module's "## Apply it to your project" section, without its heading.
+function applySection(reading, n) {
+    const m = /^## Apply it to your project[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(reading);
+    if (!m) throw new Error(`Module ${n}: no "## Apply it to your project" section`);
+    return m[1].trim();
+}
 const quizzes = {};
 for (let p = 1; p <= 4; p += 1) Object.assign(quizzes, require(path.join(DIR, 'quizzes', `part${p}.js`)));
 const toolkitFiles = fs.readdirSync(TOOLKIT);
@@ -126,7 +138,7 @@ for (let n = 1; n <= 24; n += 1) {
     const resources = [];
     const docs = toolkitFiles.filter((f) => f.startsWith(`${two(n)}-`) && f.endsWith('.docx')).sort().concat(EXTRA_DOCS[n] || []);
     for (const f of docs) resources.push({ key: `${key}:${f.replace(/\.docx$/, '')}`, title: titleFor(f), file: path.join(TOOLKIT, f) });
-    if (WORKBOOK_MODULES.includes(n)) resources.push({ key: `${key}:toolkit`, title: 'LGU PM Toolkit (Excel workbook: all registers)', file: path.join(TOOLKIT, WORKBOOK) });
+    if (WORKBOOK_MODULES.includes(n)) resources.push({ key: `${key}:toolkit`, title: 'PM Toolkit (Excel workbook: all registers)', file: path.join(TOOLKIT, WORKBOOK) });
     for (const r of resources) {
         if (!fs.existsSync(r.file)) throw new Error(`Missing file: ${r.file}`);
         const size = fs.statSync(r.file).size;
@@ -143,7 +155,13 @@ for (let n = 1; n <= 24; n += 1) {
         return { prompt, explanation: explanation || '', options: shuffleOptions(options, correct, `${key}:q${i + 1}`) };
     });
 
-    defs.push({ n, key, ...mod, resources, quiz: { title: `Module ${n} Quiz`, questions } });
+    const a = assignments[two(n)];
+    if (!a || !a.title || !Array.isArray(a.rubric) || !a.rubric.length) throw new Error(`Module ${n}: missing title or rubric in assignments.json`);
+    const instructions = applySection(mod.reading, n);
+    const intro = /^\*\*Workplace assignment[^*]*\*\*\s*(.*)$/m.exec(instructions);
+    const assignment = { title: a.title, rubric: a.rubric, instructions, description: intro ? intro[1].trim() : '' };
+
+    defs.push({ n, key, ...mod, resources, assignment, quiz: { title: `Module ${n} Quiz`, questions } });
 }
 
 // ---------- apply ----------
@@ -154,6 +172,7 @@ for (let n = 1; n <= 24; n += 1) {
         for (const d of defs) {
             console.log(`${String(d.n).padStart(2)}. [${d.key}] ${d.title}  (reading ${Math.round(d.reading.length / 1000)}k chars, quiz ${d.quiz.questions.length})`);
             for (const r of d.resources) console.log(`       - ${r.title}  (${Math.round(r.size / 1024)} KB)`);
+            console.log(`       * ${d.assignment.title}  (${d.assignment.rubric.length} criteria, ${d.assignment.instructions.length} chars)`);
             for (const qq of d.quiz.questions) dist[qq.options.findIndex((o) => o.isCorrect)] += 1;
         }
         console.log(`\nCorrect-answer position after shuffle (A, B, C, D, E): ${dist.join(', ')}`);
@@ -173,6 +192,8 @@ for (let n = 1; n <= 24; n += 1) {
 
     const [col] = await sql`select 1 as ok from information_schema.columns where table_name = 'courses' and column_name = 'is_private'`;
     if (!col) throw new Error('courses.is_private is missing: run migration 036 first');
+    const [col37] = await sql`select 1 as ok from information_schema.columns where table_name = 'activities' and column_name = 'source_key'`;
+    if (!col37) throw new Error('activities.source_key is missing: run migration 037 first');
 
     let [c] = await sql`select id from courses where slug = ${course.slug}`;
     if (c) {
@@ -186,6 +207,7 @@ for (let n = 1; n <= 24; n += 1) {
     }
 
     await sql`update modules set position = -1000 - position where course_id = ${c.id}`;
+    await sql`update activities set position = -1000 - position where course_id = ${c.id}`;
     const keyed = new Map((await sql`select id, source_key from modules where course_id = ${c.id} and source_key is not null`).map((m) => [m.source_key, m]));
 
     for (const d of defs) {
@@ -229,11 +251,23 @@ for (let n = 1; n <= 24; n += 1) {
             }
             quizNote = `quiz ${quiz ? 'rebuilt' : 'created'}`;
         }
-        console.log(`${String(d.n).padStart(2)}. ${prev ? 'updated' : 'created'}  ${d.title}  (${d.resources.length} files, ${quizNote})`);
+        const asg = d.assignment;
+        const [act] = await sql`select id from activities where course_id = ${c.id} and source_key = ${d.key}`;
+        if (act) {
+            await sql`update activities set position = ${d.n}, module_id = ${id}, title = ${asg.title}, description = ${asg.description},
+                      instructions = ${asg.instructions}, rubric = ${JSON.stringify(asg.rubric)}::jsonb, week = null where id = ${act.id}`;
+        } else {
+            await sql`insert into activities (course_id, position, title, description, week, max_points, module_id, instructions, rubric, source_key)
+                      values (${c.id}, ${d.n}, ${asg.title}, ${asg.description}, null, 100, ${id}, ${asg.instructions}, ${JSON.stringify(asg.rubric)}::jsonb, ${d.key})`;
+        }
+        console.log(`${String(d.n).padStart(2)}. ${prev ? 'updated' : 'created'}  ${d.title}  (${d.resources.length} files, ${quizNote}, assignment ${act ? 'updated' : 'created'})`);
     }
 
     const others = await sql`select id from modules where course_id = ${c.id} and position < 0 order by position desc`;
     let next = defs.length;
     for (const m of others) { next += 1; await sql`update modules set position = ${next} where id = ${m.id}`; }
+    const otherActs = await sql`select id from activities where course_id = ${c.id} and position < 0 order by position desc`;
+    let nextAct = defs.length;
+    for (const a of otherActs) { nextAct += 1; await sql`update activities set position = ${nextAct} where id = ${a.id}`; }
     console.log(`\nDone: ${defs.length} modules${others.length ? `, ${others.length} other module(s) moved after them` : ''}. The course is private: enroll learners from Admin > Courses.`);
 })().catch((e) => { console.error('FAILED:', e.message); process.exit(1); });

@@ -93,6 +93,47 @@
                         <div id="readingContent" class="prose prose-sm mt-4 max-w-none leading-7 text-gray-800"></div>
                     </div>
 
+                    <div id="assignmentCard" class="hidden rounded-xl border-2 border-emerald-700 bg-white p-6 shadow-[0_5px_0_rgba(0,0,0,0.08)] sm:p-8">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <h4 class="text-xs font-black uppercase tracking-wide text-emerald-700">Workplace Assignment</h4>
+                                <p id="asgTitle" class="mt-1 text-lg font-black leading-snug"></p>
+                                <p class="mt-1 text-xs text-gray-500">Do it on your real project, then submit it here. Your coach reviews it and either accepts it or returns it with notes.</p>
+                            </div>
+                            <span id="asgStatus" class="rounded-md px-3 py-1 text-xs font-black"></span>
+                        </div>
+                        <div id="asgFeedback" class="mt-4 hidden rounded-lg p-4 text-sm leading-6"></div>
+                        <details id="asgTaskWrap" class="mt-4 rounded-lg border border-line p-4" open>
+                            <summary class="cursor-pointer text-sm font-black">The task</summary>
+                            <div id="asgInstructions" class="prose prose-sm mt-3 max-w-none leading-7 text-gray-800"></div>
+                        </details>
+                        <div id="asgRubric" class="mt-3 hidden rounded-lg bg-emerald-50 p-4"></div>
+                        <form id="asgForm" class="mt-5 hidden space-y-3">
+                            <label class="block">
+                                <span class="text-xs font-black uppercase tracking-wide text-gray-500">Your answer</span>
+                                <textarea id="asgResponse" rows="12" maxlength="20000" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm leading-6 outline-none focus:border-ink" placeholder="Write your answer here. Tables and lists are fine as plain text."></textarea>
+                            </label>
+                            <label class="block">
+                                <span class="text-xs font-black uppercase tracking-wide text-gray-500">Link to your document (optional)</span>
+                                <input id="asgUrl" type="url" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink" placeholder="https:// (ULAT record, Google Drive file, Tagpuan ticket, SIPAT sign-off...)">
+                                <span class="mt-1 block text-xs text-gray-500">Share the file with your coach first. Don't paste citizens' personal data; use sample or masked data.</span>
+                            </label>
+                            <label class="block">
+                                <span class="text-xs font-black uppercase tracking-wide text-gray-500">Note to your coach (optional)</span>
+                                <input id="asgNotes" maxlength="2000" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink" placeholder="What you'd like feedback on, or what you changed since last time">
+                            </label>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button type="submit" id="asgSubmitBtn" class="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-black text-white transition hover:-translate-y-0.5">Submit to coach</button>
+                                <p id="asgMsg" class="text-sm font-bold"></p>
+                            </div>
+                        </form>
+                        <div id="asgSubmitted" class="mt-5 hidden"></div>
+                        <details id="asgHistoryWrap" class="mt-4 hidden">
+                            <summary class="cursor-pointer text-xs font-black text-gray-500">Review history</summary>
+                            <ol id="asgHistory" class="mt-2 space-y-2 text-xs text-gray-600"></ol>
+                        </details>
+                    </div>
+
                     <div id="quizCard" class="hidden rounded-xl border border-line bg-white p-6 shadow-[0_5px_0_rgba(0,0,0,0.08)] sm:p-8">
                         <div class="flex items-center justify-between gap-4">
                             <div>
@@ -143,7 +184,7 @@
                         ${badge}
                         <div>
                             <p class="text-sm font-black">${m.position}. ${m.title}</p>
-                            <p class="text-xs ${isActive ? 'text-white/70' : 'text-gray-500'}">${m.completed ? 'Completed' : (hasContent(m) ? 'Available' : 'Coming soon')}</p>
+                            <p class="text-xs ${isActive ? 'text-white/70' : 'text-gray-500'}">${m.completed ? 'Completed' : (hasContent(m) ? 'Available' : 'Coming soon')}${asgLabel(m)}</p>
                         </div>
                     </div>
                 </button>`;
@@ -179,6 +220,128 @@
 
         function hasContent(m) {
             return Boolean(m.video_url || m.reading_content || m.hasQuiz || (m.resources && m.resources.length));
+        }
+
+        // ---- Workplace assignments (course-assignments.js) ----
+        // module id -> assignment (with .submission and .history)
+        let assignmentsByModule = new Map();
+        const ASG_STATUS = {
+            none: { text: 'Not submitted', cls: 'bg-gray-100 text-gray-600', short: '' },
+            submitted: { text: 'Waiting for review', cls: 'bg-amber-100 text-amber-800', short: ' · Assignment submitted' },
+            returned: { text: 'Returned: please revise', cls: 'bg-red-100 text-red-700', short: ' · Assignment returned' },
+            graded: { text: 'Accepted', cls: 'bg-emerald-100 text-emerald-800', short: ' · Assignment accepted' }
+        };
+        function asgState(a) { return a && a.submission ? a.submission.status : 'none'; }
+        function asgLabel(m) {
+            const a = assignmentsByModule.get(m.id);
+            return a ? ASG_STATUS[asgState(a)].short : '';
+        }
+        function asgEsc(v) {
+            return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function asgDate(d) {
+            return d ? new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+        }
+        function renderAssignment(m, onSubmitted) {
+            const card = document.getElementById('assignmentCard');
+            const a = m && assignmentsByModule.get(m.id);
+            if (!a) { card.classList.add('hidden'); return; }
+            const s = a.submission;
+            const state = asgState(a);
+            const st = ASG_STATUS[state];
+            document.getElementById('asgTitle').textContent = a.title;
+            const statusEl = document.getElementById('asgStatus');
+            statusEl.textContent = st.text + (state === 'graded' && s.score != null ? ` · ${s.score}/${a.max_points}` : '');
+            statusEl.className = `rounded-md px-3 py-1 text-xs font-black ${st.cls}`;
+
+            document.getElementById('asgInstructions').innerHTML = window.marked ? marked.parse(a.instructions || a.description || '') : asgEsc(a.instructions || a.description || '');
+            document.getElementById('asgTaskWrap').open = state !== 'graded';
+            const rubric = Array.isArray(a.rubric) ? a.rubric : [];
+            const rubricEl = document.getElementById('asgRubric');
+            if (rubric.length) {
+                rubricEl.innerHTML = `<p class="text-xs font-black uppercase tracking-wide text-emerald-800">What your coach checks</p>
+                    <ul class="mt-2 space-y-1 text-sm text-emerald-900">${rubric.map((r) => `<li class="flex gap-2"><span>☐</span><span>${asgEsc(r)}</span></li>`).join('')}</ul>`;
+                rubricEl.classList.remove('hidden');
+            } else {
+                rubricEl.classList.add('hidden');
+            }
+
+            const fb = document.getElementById('asgFeedback');
+            if (s && s.feedback && (state === 'returned' || state === 'graded' || state === 'submitted')) {
+                const who = s.reviewer_name ? ` from ${asgEsc(s.reviewer_name)}` : '';
+                const label = state === 'returned' ? `Revise and resubmit: feedback${who}` : state === 'graded' ? `Accepted: feedback${who}` : `Last feedback${who} (before your resubmission)`;
+                fb.className = `mt-4 rounded-lg p-4 text-sm leading-6 ${state === 'returned' ? 'bg-red-50 text-red-900' : state === 'graded' ? 'bg-emerald-50 text-emerald-900' : 'bg-gray-50 text-gray-700'}`;
+                fb.innerHTML = `<p class="text-xs font-black uppercase tracking-wide">${label}</p><div class="mt-1 whitespace-pre-line">${asgEsc(s.feedback)}</div>`;
+                fb.classList.remove('hidden');
+            } else {
+                fb.classList.add('hidden');
+            }
+
+            const form = document.getElementById('asgForm');
+            const submitted = document.getElementById('asgSubmitted');
+            document.getElementById('asgMsg').textContent = '';
+            if (state === 'graded') {
+                form.classList.add('hidden');
+                submitted.innerHTML = `<p class="text-xs font-black uppercase tracking-wide text-gray-500">Your accepted submission</p>
+                    ${s.response ? `<div class="mt-2 whitespace-pre-line rounded-lg border border-line bg-gray-50 p-4 text-sm leading-6">${asgEsc(s.response)}</div>` : ''}
+                    ${s.url ? `<p class="mt-2 text-sm"><a class="font-bold text-signal underline" href="${asgEsc(s.url)}" target="_blank" rel="noopener">Open your document &rarr;</a></p>` : ''}`;
+                submitted.classList.remove('hidden');
+            } else {
+                submitted.classList.add('hidden');
+                form.classList.remove('hidden');
+                document.getElementById('asgResponse').value = s ? (s.response || '') : (localStorage.getItem(`asg-draft-${a.id}`) || '');
+                document.getElementById('asgUrl').value = s ? (s.url || '') : '';
+                document.getElementById('asgNotes').value = s ? (s.notes || '') : '';
+                document.getElementById('asgSubmitBtn').textContent = s ? 'Resubmit to coach' : 'Submit to coach';
+                form.onsubmit = async (e) => {
+                    e.preventDefault();
+                    const msg = document.getElementById('asgMsg');
+                    const btn = document.getElementById('asgSubmitBtn');
+                    btn.disabled = true;
+                    msg.className = 'text-sm font-bold text-gray-600';
+                    msg.textContent = 'Submitting...';
+                    const slug = new URLSearchParams(window.location.search).get('slug');
+                    const { ok, data } = await apiFetch('course-assignments', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            slug, activityId: a.id,
+                            response: document.getElementById('asgResponse').value,
+                            url: document.getElementById('asgUrl').value,
+                            notes: document.getElementById('asgNotes').value
+                        })
+                    });
+                    btn.disabled = false;
+                    if (!ok) {
+                        msg.className = 'text-sm font-bold text-red-600';
+                        msg.textContent = (data && data.error) || 'Could not submit.';
+                        return;
+                    }
+                    localStorage.removeItem(`asg-draft-${a.id}`);
+                    a.submission = { ...(a.submission || {}), ...data.submission, reviewer_name: a.submission ? a.submission.reviewer_name : null };
+                    a.history = (a.history || []).concat([{ kind: 'submitted', created_at: new Date().toISOString() }]);
+                    renderAssignment(m, onSubmitted);
+                    const after = document.getElementById('asgMsg');
+                    after.className = 'text-sm font-bold text-emerald-700';
+                    after.textContent = 'Submitted. Your coach has been notified.';
+                    if (onSubmitted) onSubmitted();
+                };
+                document.getElementById('asgResponse').oninput = (e) => {
+                    if (!s) localStorage.setItem(`asg-draft-${a.id}`, e.target.value);
+                };
+            }
+
+            const hist = a.history || [];
+            const histWrap = document.getElementById('asgHistoryWrap');
+            if (hist.length) {
+                const verb = { submitted: 'Submitted', accepted: 'Accepted', returned: 'Returned for revision' };
+                document.getElementById('asgHistory').innerHTML = hist.map((h) => `
+                    <li><span class="font-bold">${verb[h.kind] || h.kind}</span>${h.actor_name && h.kind !== 'submitted' ? ` by ${asgEsc(h.actor_name)}` : ''} · ${asgDate(h.created_at)}
+                    ${h.feedback && h.kind !== 'submitted' ? `<div class="mt-1 whitespace-pre-line rounded bg-gray-50 p-2">${asgEsc(h.feedback)}</div>` : ''}</li>`).join('');
+                histWrap.classList.remove('hidden');
+            } else {
+                histWrap.classList.add('hidden');
+            }
+            card.classList.remove('hidden');
         }
 
         (async () => {
@@ -225,7 +388,17 @@
             }
             renderCourseProgress();
 
-            let active = data.modules.find((m) => !m.locked && hasContent(m)) || null;
+            if (data.enrolled) {
+                const asg = await apiFetch(`course-assignments?slug=${encodeURIComponent(slug)}`);
+                if (asg.ok && asg.data && Array.isArray(asg.data.assignments)) {
+                    assignmentsByModule = new Map(asg.data.assignments.map((a) => [a.module_id, a]));
+                }
+            }
+
+            // ?module=N opens that module (links from emails and the admin page).
+            const wanted = Number(new URLSearchParams(window.location.search).get('module'));
+            let active = (wanted && data.modules.find((m) => m.position === wanted && !m.locked && hasContent(m)))
+                || data.modules.find((m) => !m.locked && hasContent(m)) || null;
 
             function renderPlayer() {
                 const player = document.getElementById('player');
@@ -239,8 +412,10 @@
                     readingCard.classList.add('hidden');
                     quizCard.classList.add('hidden');
                     document.getElementById('filesCard').classList.add('hidden');
+                    renderAssignment(null);
                     return;
                 }
+                renderAssignment(active, () => renderList());
 
                 document.getElementById('activeModuleTitle').textContent = `Module ${active.position}: ${active.title}`;
 

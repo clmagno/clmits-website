@@ -534,4 +534,62 @@ function courseAccessEmail({ fullName, email, tempPassword, courseTitle, courseS
     };
 }
 
-module.exports = { courseAccessEmail, portalAccessEmail, passwordResetEmail, alumniWelcomeEmail, alumniAddedEmail, submissionReviewedEmail, plainTextEmailHtml, paymentReminderText, reservationReceivedEmail, welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };
+// Progress reminder for a private self-paced training (admin-course-learners.js,
+// action 'remind'). Never touches the password: learners who haven't signed in
+// are pointed to their enrollment email or "Forgot password?".
+//   next: { position, title } of the first module not yet completed, or null when all are done
+//   returned: [{ position, title }] workplace assignments sent back for revision
+function courseReminderEmail({ fullName, email, courseTitle, courseSlug, moduleCount, completed, next, returned, signedIn, note, portalUrl }) {
+    const link = (position) => `${portalUrl}/course.html?slug=${encodeURIComponent(courseSlug)}${position ? `&module=${position}` : ''}`;
+    const button = (href, label) => `<p><a href="${escapeHtml(href)}" style="display:inline-block;padding:10px 18px;background:#111;color:#fff;border-radius:8px;text-decoration:none;font-weight:bold;">${escapeHtml(label)}</a></p>`;
+    const noteHtml = note ? `<p>${escapeHtml(note).replace(/\n/g, '<br>')}</p>` : '';
+    const list = returned || [];
+    const notStarted = !completed;
+
+    let subject;
+    let lead;
+    if (!next) {
+        subject = `Reminder: ${courseTitle}`;
+        lead = `<p>You've completed all ${moduleCount} modules of <strong>${escapeHtml(courseTitle)}</strong>. Well done.</p>
+        <p>If any workplace assignments are still unsubmitted, submit them in the portal so your coach can review them.</p>`;
+    } else if (notStarted) {
+        subject = `Reminder: start Module ${next.position} of ${courseTitle}`;
+        lead = `<p>This is a friendly reminder that <strong>${escapeHtml(courseTitle)}</strong> is ready for you. Your first step is <strong>Module ${next.position}: ${escapeHtml(next.title)}</strong>.</p>
+        <p>The module ends with your first workplace assignment: you apply what you learned to the IT project you're managing and submit it in the portal. Your coach reviews it and sends feedback.</p>`;
+    } else {
+        subject = `Reminder: continue with Module ${next.position} of ${courseTitle}`;
+        lead = `<p>This is a friendly reminder to keep going in <strong>${escapeHtml(courseTitle)}</strong>. You've completed ${completed} of ${moduleCount} modules. Your next step is <strong>Module ${next.position}: ${escapeHtml(next.title)}</strong>.</p>`;
+    }
+
+    const returnedHtml = list.length
+        ? `<div style="margin:20px 0;padding:14px 16px;border:1px solid #fecaca;border-radius:8px;background:#fef2f2;">
+            <p style="margin:0 0 6px 0;font-weight:bold;">Returned for revision</p>
+            <p style="margin:0 0 6px 0;">Your coach sent ${list.length === 1 ? 'this assignment' : 'these assignments'} back with feedback. Open the module to read it, revise and resubmit:</p>
+            <ul style="margin:0;padding-left:20px;">${list.map((r) => `<li><a href="${escapeHtml(link(r.position))}">Module ${r.position}: ${escapeHtml(r.title)}</a></li>`).join('')}</ul>
+        </div>`
+        : '';
+
+    const signIn = signedIn
+        ? ''
+        : `<p style="color:#555;">Sign in at <a href="${escapeHtml(portalUrl)}/login.html">${escapeHtml(portalUrl)}/login.html</a> with ${escapeHtml(email)} and the temporary password from your enrollment email. Can't find it? Use “Forgot password?” on the sign-in page.</p>`;
+
+    return {
+        subject,
+        html: `
+    <meta charset="UTF-8">
+    <div style="${BASE_STYLE}">
+        <p>Hi ${escapeHtml(firstNameOf(fullName))},</p>
+        ${lead}
+        ${noteHtml}
+        ${returnedHtml}
+        ${next ? button(link(next.position), notStarted ? `Start Module ${next.position}` : `Continue with Module ${next.position}`) : button(link(list.length ? list[0].position : null), 'Open the course')}
+        ${signIn}
+        <p style="margin-top:24px;">Best regards,</p>
+        <p style="margin:0;"><strong>Christopher Lloyd Magno</strong><br>
+        Founder, CL Magno I.T. Solutions</p>
+        <p style="margin-top:8px;color:#555;">0918-685-1819<br>02 8654 2970</p>
+    </div>`
+    };
+}
+
+module.exports = { courseAccessEmail, courseReminderEmail, portalAccessEmail, passwordResetEmail, alumniWelcomeEmail, alumniAddedEmail, submissionReviewedEmail, plainTextEmailHtml, paymentReminderText, reservationReceivedEmail, welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };

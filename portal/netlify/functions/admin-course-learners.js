@@ -4,7 +4,7 @@ const { getDb } = require('./_lib/db');
 const { getSessionUser } = require('./_lib/auth');
 const { requireRole } = require('./_lib/roles');
 const { generateTempPassword } = require('./_lib/tempPassword');
-const { courseAccessEmail } = require('./_lib/emailTemplates');
+const { courseAccessEmail, courseReminderEmail } = require('./_lib/emailTemplates');
 const { sendMail } = require('./_lib/email');
 const { isUuid } = require('./_lib/facilitators');
 
@@ -35,6 +35,9 @@ function parseLines(text) {
 //   POST { slug, action: 'email', userIds?, note?, dryRun? }
 //        -> "You're enrolled" email (courseAccessEmail). Learners who have never signed in
 //           get a fresh temporary password in it; dryRun previews and changes nothing.
+//   POST { slug, action: 'remind', userIds?, note?, dryRun? }
+//        -> progress reminder (courseReminderEmail): each learner's next module and any
+//           assignment returned for revision. Never changes passwords.
 exports.handler = async (event) => {
     const sessionUser = getSessionUser(event);
     const auth = await requireRole(sessionUser, ['admin']);
@@ -166,6 +169,65 @@ exports.handler = async (event) => {
                     await sql`update users set password_hash = ${await bcrypt.hash(tempPassword, 10)}, must_change_password = true where id = ${u.id}`;
                 }
                 const { subject, html } = build(u, tempPassword);
+                await sendMail({ to: u.email, subject, html });
+                results.push({ email: u.email, sent: true });
+            } catch (err) {
+                results.push({ email: u.email, sent: false, error: err.message });
+            }
+        }
+        return json(200, { results, sent: results.filter((r) => r.sent).length, of: results.length });
+    }
+
+    if (body.action === 'remind') {
+        const ids = Array.isArray(body.userIds) ? body.userIds.filter(isUuid) : null;
+        const note = String(body.note || '').trim().slice(0, 2000);
+        const portalUrl = process.env.PORTAL_URL || 'https://portal.clmits.com';
+        const all = await sql`
+            select u.id, u.email, u.full_name, u.last_seen_at
+            from enrollments e join users u on u.id = e.user_id
+            where e.course_id = ${course.id} and u.deactivated_at is null and u.role = 'student'
+            order by u.email
+        `;
+        const recipients = ids ? all.filter((u) => ids.includes(u.id)) : all;
+        const modules = await sql`select id, position, title from modules where course_id = ${course.id} order by position`;
+        const done = recipients.length ? await sql`
+            select mp.user_id, mp.module_id from module_progress mp join modules m on m.id = mp.module_id
+            where m.course_id = ${course.id}
+        ` : [];
+        const returnedRows = recipients.length ? await sql`
+            select s.user_id, m.position, m.title from submissions s
+            join activities a on a.id = s.activity_id join modules m on m.id = a.module_id
+            where a.course_id = ${course.id} and s.cohort_id is null and s.status = 'returned'
+            order by m.position
+        ` : [];
+        // The reminder says what each learner's next step is: the first module
+        // they haven't completed, plus any assignment returned for revision.
+        const plan = (u) => {
+            const mine = new Set(done.filter((d) => d.user_id === u.id).map((d) => d.module_id));
+            const next = modules.find((m) => !mine.has(m.id)) || null;
+            return {
+                completed: mine.size,
+                next: next && { position: next.position, title: next.title },
+                returned: returnedRows.filter((r) => r.user_id === u.id).map((r) => ({ position: r.position, title: r.title }))
+            };
+        };
+        const build = (u) => courseReminderEmail({
+            fullName: u.full_name, email: u.email, courseTitle: course.title, courseSlug: course.slug,
+            moduleCount: course.module_count, signedIn: Boolean(u.last_seen_at), note, portalUrl, ...plan(u)
+        });
+        if (body.dryRun) {
+            return json(200, {
+                recipients: recipients.map((u) => {
+                    const p = plan(u);
+                    return { email: u.email, name: u.full_name, completed: p.completed, nextModule: p.next && p.next.position, returned: p.returned.length };
+                }),
+                sample: recipients.length ? build(recipients[0]) : null
+            });
+        }
+        const results = [];
+        for (const u of recipients) {
+            try {
+                const { subject, html } = build(u);
                 await sendMail({ to: u.email, subject, html });
                 results.push({ email: u.email, sent: true });
             } catch (err) {

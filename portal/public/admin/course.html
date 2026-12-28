@@ -676,6 +676,17 @@
                     </div>
                     <div id="lrnPreview" class="mt-3 hidden"></div>
                 </details>
+                <details class="mt-3 rounded-lg border border-line p-4">
+                    <summary class="cursor-pointer text-sm font-black">🔔 Send reminder</summary>
+                    <p class="mt-3 text-xs text-gray-500">Reminds each learner of their next module (and any assignment returned for revision). Passwords are not changed. Tick learners below to remind only them (none ticked = everyone).</p>
+                    <textarea id="remNote" rows="3" class="mt-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-ink" placeholder="Optional note shown in the email (e.g. a target date)"></textarea>
+                    <div class="mt-2 flex flex-wrap items-center gap-3">
+                        <button type="button" id="remPreviewBtn" class="rounded-lg border border-ink px-4 py-2 text-xs font-black">Preview</button>
+                        <button type="button" id="remSendBtn" class="hidden rounded-lg bg-ink px-4 py-2 text-xs font-black text-white">Send</button>
+                        <p id="remStatus" class="text-xs font-bold"></p>
+                    </div>
+                    <div id="remPreview" class="mt-3 hidden"></div>
+                </details>
                 <div id="lrnList" class="mt-5 overflow-x-auto"></div>`;
             document.getElementById('courseForm').after(section);
 
@@ -767,6 +778,38 @@
                 status.textContent = `Sent ${data.sent} of ${data.of}.${failed.length ? ` Failed: ${failed.map((r) => r.email).join(', ')}` : ''}`;
                 document.getElementById('lrnSendBtn').classList.add('hidden');
                 document.getElementById('lrnPreview').classList.add('hidden');
+            });
+
+            async function remindCall(dryRun) {
+                const ids = selected();
+                return apiFetch('admin-course-learners', { method: 'POST', body: JSON.stringify({
+                    slug: courseSlug, action: 'remind', dryRun, note: document.getElementById('remNote').value, ...(ids.length ? { userIds: ids } : {})
+                }) });
+            }
+            document.getElementById('remPreviewBtn').addEventListener('click', async () => {
+                const status = document.getElementById('remStatus');
+                const box = document.getElementById('remPreview');
+                const { ok, data } = await remindCall(true);
+                if (!ok) { status.className = 'text-xs font-bold text-red-600'; status.textContent = (data && data.error) || 'Could not preview.'; return; }
+                if (!data.recipients.length) { status.textContent = 'No active learners to remind.'; box.classList.add('hidden'); document.getElementById('remSendBtn').classList.add('hidden'); return; }
+                status.className = 'text-xs font-bold text-gray-600';
+                status.textContent = `${data.recipients.length} recipient${data.recipients.length === 1 ? '' : 's'}. Each email names that learner's own next module. Check the preview, then Send.`;
+                box.innerHTML = `<ul class="space-y-1 text-xs text-gray-600">${data.recipients.map((r) => `<li><strong>${lrnEscape(r.name || r.email)}</strong> · ${r.nextModule ? `next: Module ${r.nextModule}` : 'all modules done'}${r.returned ? ` · ${r.returned} returned` : ''}</li>`).join('')}</ul>
+                    <p class="mt-3 text-xs font-black">Subject: ${lrnEscape(data.sample.subject)}</p><iframe sandbox class="mt-1 h-96 w-full rounded-lg border border-line bg-white" srcdoc="${lrnEscape(data.sample.html)}"></iframe>`;
+                box.classList.remove('hidden');
+                document.getElementById('remSendBtn').classList.remove('hidden');
+            });
+            document.getElementById('remSendBtn').addEventListener('click', async () => {
+                if (!confirm('Send the reminder now?')) return;
+                const status = document.getElementById('remStatus');
+                status.textContent = 'Sending...';
+                const { ok, data } = await remindCall(false);
+                if (!ok) { status.className = 'text-xs font-bold text-red-600'; status.textContent = (data && data.error) || 'Could not send.'; return; }
+                const failed = data.results.filter((r) => !r.sent);
+                status.className = `text-xs font-bold ${failed.length ? 'text-red-600' : 'text-emerald-600'}`;
+                status.textContent = `Sent ${data.sent} of ${data.of}.${failed.length ? ` Failed: ${failed.map((r) => r.email).join(', ')}` : ''}`;
+                document.getElementById('remSendBtn').classList.add('hidden');
+                document.getElementById('remPreview').classList.add('hidden');
             });
 
             load();

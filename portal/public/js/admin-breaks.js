@@ -111,6 +111,19 @@
                     </div>
                 </details>
 
+                <details data-catchup class="mt-4 rounded-lg border border-line bg-white p-3" ${o.catchup ? 'open' : ''}>
+                    <summary class="cursor-pointer text-sm font-black">Catch-up deadline ${o.catchup ? `<span class="font-bold text-emerald-700">· Weeks 1–${o.catchup.throughWeek} due ${day(o.catchup.dueOn)}</span>` : '<span class="font-bold text-gray-400">· none</span>'}</summary>
+                    <p class="mt-2 text-[11px] text-gray-600">One later deadline for every project up to a week, e.g. a batch that joined the portal mid-way or after missed classes. Projects already due later than this keep their own date.</p>
+                    <div class="mt-3 flex flex-wrap items-end gap-2">
+                        <label class="text-[11px] font-bold">Projects up to<select data-cu-week class="mt-1 block rounded-lg border border-gray-300 px-2 py-1.5 text-xs">${Array.from({ length: o.cohort.durationWeeks }, (_, i) => i + 1).map((w) => `<option value="${w}" ${o.catchup && o.catchup.throughWeek === w ? 'selected' : ''}>Week ${w}</option>`).join('')}</select></label>
+                        <label class="text-[11px] font-bold">are due on<input type="date" data-cu-date value="${o.catchup ? o.catchup.dueOn : ''}" class="mt-1 block rounded-lg border border-gray-300 px-2 py-1.5 text-xs"></label>
+                        <button type="button" data-cu-save class="rounded-lg bg-ink px-3 py-1.5 text-xs font-black text-white hover:brightness-110">Save</button>
+                        ${o.catchup ? '<button type="button" data-cu-clear class="rounded-lg border border-line px-3 py-1.5 text-xs font-black hover:bg-paper">Remove</button>' : ''}
+                        <p data-cu-result class="text-xs font-bold"></p>
+                    </div>
+                    <p class="mt-2 text-[11px] text-gray-500">Students aren't emailed; their dashboard shows the new due dates right away.</p>
+                </details>
+
                 <details class="mt-4">
                     <summary class="cursor-pointer text-xs font-black text-gray-600">Class-by-class schedule &amp; due dates</summary>
                     <div class="mt-2 overflow-x-auto">${scheduleTableHtml(o)}</div>
@@ -175,6 +188,17 @@
             const cal = data.calendar && (data.calendar.error ? ` Calendar: ${data.calendar.error}` : data.calendar.schedule && data.calendar.schedule.changed ? ' Calendar invite updated.' : '');
             render(slot, cohortId, data, { text: `Break added.${cal || ''} ${resultText(data.emailed)}`.trim(), bad: Boolean(data.emailed && data.emailed.some((r) => !r.sent)) });
         });
+
+        const cu = slot.querySelector('[data-catchup]');
+        const cuSave = async (payload) => {
+            const out = cu.querySelector('[data-cu-result]');
+            const { ok, data } = await post({ action: 'catchup', cohortId, ...payload });
+            if (!ok) { out.textContent = data.error; out.className = 'text-xs font-bold text-red-600'; return; }
+            render(slot, cohortId, data, { text: payload.dueOn ? 'Catch-up deadline saved ✓' : 'Catch-up deadline removed.' });
+        };
+        cu.querySelector('[data-cu-save]').addEventListener('click', () => cuSave({ dueOn: cu.querySelector('[data-cu-date]').value, throughWeek: Number(cu.querySelector('[data-cu-week]').value) }));
+        const cuClear = cu.querySelector('[data-cu-clear]');
+        if (cuClear) cuClear.addEventListener('click', () => cuSave({ dueOn: null }));
 
         slot.querySelectorAll('[data-holiday]').forEach((btn) => btn.addEventListener('click', () => {
             form.open = true;

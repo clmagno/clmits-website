@@ -450,4 +450,54 @@ function passwordResetEmail({ fullName, email, tempPassword, portalUrl }) {
     };
 }
 
-module.exports = { passwordResetEmail, alumniWelcomeEmail, alumniAddedEmail, submissionReviewedEmail, plainTextEmailHtml, paymentReminderText, reservationReceivedEmail, welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };
+// "Your portal is ready" for a batch that's already running (it started
+// before the portal, or students were added mid-way). Unlike welcomeEmail it
+// has no pre-work / first-class section. admin-cohort-invite.js.
+function portalAccessEmail({ fullName, email, tempPassword, courseTitle, cohortName, scheduleType, meetLink, openThroughWeek, remaining, catchup, hasRecordings, portalUrl }) {
+    const { time } = scheduleDaysAndTime(scheduleType);
+    const dayName = (ymd) => {
+        const [y, m, d] = String(ymd).split('-').map(Number);
+        return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+    };
+    const subject = `Welcome to your CL Magno student portal — ${cohortName}`;
+    const insideItems = [
+        openThroughWeek ? `<li><strong>Course materials</strong> for Weeks 1–${openThroughWeek} (view-only). Each new week opens after its class.</li>` : '<li><strong>Course materials</strong> (view-only). Each week opens after its class.</li>',
+        hasRecordings ? '<li><strong>Session recordings</strong> of our classes so far, filed under each week.</li>' : '',
+        '<li><strong>Your weekly projects</strong> and their due dates. Submit your project link there and see your score and your facilitator’s feedback.</li>',
+        '<li><strong>Your class schedule</strong>, the Google Meet link, and notices about breaks or schedule changes.</li>'
+    ].filter(Boolean).join('');
+    const classes = (remaining || []).map((c, i, all) => `<li>Week ${c.week}${i === all.length - 1 ? ' (final class)' : ''}: ${dayName(c.date)}, ${formatDateYMD(c.date)}, ${time}</li>`).join('');
+    const html = `
+    <meta charset="UTF-8">
+    <div style="${BASE_STYLE}">
+        <p>Hi ${escapeHtml(firstNameOf(fullName))},</p>
+
+        <p><strong>Welcome to the CL Magno I.T. Solutions student portal!</strong> 🎉</p>
+
+        <p>You’re in the home stretch of ${escapeHtml(cohortName)}, and we wanted you to finish strong with everything from our classes in one place.
+        Your portal is ready at <a href="${escapeHtml(portalUrl)}">${escapeHtml(portalUrl.replace(/^https?:\/\//, ''))}</a>.
+        Inside, you’ll find:</p>
+        <ul>${insideItems}</ul>
+
+        ${classes ? `<p style="font-weight:bold;margin-top:24px;">🗓️ ${remaining.length === 1 ? 'OUR LAST CLASS' : `OUR LAST ${remaining.length === 2 ? 'TWO' : remaining.length} CLASSES`}</p>
+        <ul>${classes}</ul>
+        ${meetLink ? `<p>Same Meet link: <a href="${escapeHtml(meetLink)}">${escapeHtml(meetLink)}</a></p>` : ''}` : ''}
+
+        ${catchup ? `<p style="font-weight:bold;margin-top:24px;">📌 CATCHING UP ON PROJECTS</p>
+        <p>Projects for Weeks 1–${catchup.throughWeek} are due by <strong>${dayName(catchup.dueOn)}, ${formatDateYMD(catchup.dueOn)}</strong>.
+        Submit the ones you’ve finished, and use the time to complete the rest. Later weeks follow their usual weekly due dates, shown in the portal.</p>` : ''}
+
+        <div style="margin:24px 0;padding:16px;border:1px solid #ddd;border-radius:8px;background:#f7f7f7;">
+            <p style="margin:0 0 8px 0;font-weight:bold;">Your Portal Login</p>
+            <p style="margin:0;">Email: ${escapeHtml(email)}</p>
+            <p style="margin:0;">Temporary Password: <code>${escapeHtml(tempPassword)}</code></p>
+            <p style="margin:8px 0 0 0;"><a href="${escapeHtml(portalUrl)}/login.html">${escapeHtml(portalUrl)}/login.html</a></p>
+            <p style="margin:8px 0 0 0;color:#b45309;font-weight:bold;">⚠️ Please sign in and set your own password right away. Add your name on your Account page too, so it appears correctly on your certificate.</p>
+        </div>
+
+        ${SIGNATURE_HTML}
+    </div>`;
+    return { subject, html };
+}
+
+module.exports = { portalAccessEmail, passwordResetEmail, alumniWelcomeEmail, alumniAddedEmail, submissionReviewedEmail, plainTextEmailHtml, paymentReminderText, reservationReceivedEmail, welcomeEmail, cohortAddedEmail, scheduleUpdateEmail, bookPurchaseEmail, paymentReminderEmail, formatDateYMD, scheduleDaysAndTime, firstNameOf };

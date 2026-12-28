@@ -103,12 +103,17 @@ function weekEndsAt(cohort, week) {
 // Week N's activity is due the day before the next week's first class -- so a
 // break right after week N gives students the whole break. The final week is
 // due 6 days after its first class (the day before it would have met again).
+// A cohort catch-up deadline (migration 034) pushes weeks 1..throughWeek to
+// that date when it's later than their usual one.
 function dueDate(cohort, week) {
     if (!week) return null;
     const s = buildSchedule(cohort);
-    if (week < s.weeks.length) return addDays(s.weeks[week].dates[0], -1);
-    const last = s.weeks[s.weeks.length - 1];
-    return addDays(last.dates[0], 6);
+    const usual = week < s.weeks.length
+        ? addDays(s.weeks[week].dates[0], -1)
+        : addDays(s.weeks[s.weeks.length - 1].dates[0], 6);
+    const cu = cohort.catchup;
+    if (cu && cu.dueOn && week <= cu.throughWeek && cu.dueOn > usual) return cu.dueOn;
+    return usual;
 }
 
 // Which week a dated item (a recording) belongs to: the latest week that had
@@ -185,6 +190,14 @@ async function withBreaks(sql, cohorts) {
         from cohort_breaks where cohort_id = any(${ids}) order by starts_on
     `;
     for (const c of list) c.breaks = rows.filter((r) => r.cohort_id === c.id);
+    // The catch-up deadline rides along, so every dueDate() caller sees it.
+    const cu = await sql`select id, catchup_due_on, catchup_through_week from cohorts where id = any(${ids})`;
+    for (const c of list) {
+        const r = cu.find((x) => x.id === c.id);
+        c.catchup = r && r.catchup_due_on && r.catchup_through_week
+            ? { dueOn: toDateString(r.catchup_due_on), throughWeek: r.catchup_through_week }
+            : null;
+    }
     return cohorts;
 }
 

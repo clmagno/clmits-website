@@ -19,6 +19,7 @@ const YMD = /^\d{4}-\d{2}-\d{2}$/;
 //   POST { action: 'update', id, reason, message, autoNotify }
 //   POST { action: 'remove', id }
 //   POST { action: 'email', id, kind: 'announce'|'resume', dryRun }  -> send (or preview) to the roster
+//   POST { action: 'catchup', cohortId, dueOn: 'YYYY-MM-DD'|null, throughWeek }  -> catch-up deadline (migration 034)
 // Adding/removing a break re-syncs the Google Calendar series right away (and
 // the hourly sync keeps it right afterwards).
 
@@ -50,6 +51,7 @@ function overview(cohort, activities, breakRows, now = new Date()) {
         },
         today,
         finalClass: finalClassDate(cohort),
+        catchup: cohort.catchup || null,
         classes,
         skipped: s.skipped,
         // Upcoming class days on a Philippine holiday -- the admin decides.
@@ -132,6 +134,20 @@ exports.handler = async (event) => {
     if (!cohort) return json(404, { error: 'Cohort not found.' });
     const allowed = await cohortAllowed(sql, auth, sessionUser, cohort.id);
     if (!allowed.ok) return json(allowed.statusCode, { error: allowed.error });
+
+    if (action === 'catchup') {
+        if (body.dueOn == null || body.dueOn === '') {
+            await sql`update cohorts set catchup_due_on = null, catchup_through_week = null where id = ${cohort.id}`;
+            return respond(cohort, { catchupSaved: true });
+        }
+        const dueOn = String(body.dueOn);
+        const throughWeek = Number(body.throughWeek);
+        if (!YMD.test(dueOn)) return json(400, { error: 'Pick the catch-up date.' });
+        if (!(Number.isInteger(throughWeek) && throughWeek >= 1 && throughWeek <= cohort.duration_weeks)) return json(400, { error: 'Pick the last week it covers.' });
+        if (dueOn < toDateString(cohort.start_date)) return json(400, { error: 'That’s before this cohort’s first class.' });
+        await sql`update cohorts set catchup_due_on = ${dueOn}, catchup_through_week = ${throughWeek} where id = ${cohort.id}`;
+        return respond(cohort, { catchupSaved: true });
+    }
     const startsOn = String(body.startsOn || '');
     const endsOn = String(body.endsOn || body.startsOn || '');
     if (!YMD.test(startsOn) || !YMD.test(endsOn)) return json(400, { error: 'Pick the first and last day with no class.' });
